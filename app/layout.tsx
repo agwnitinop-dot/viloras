@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Vilora's — The World's Finest Stays",
+  title: "Vilora's",
   description: "Vilora's — The World's Finest Stays",
 };
 
