@@ -1,6 +1,11 @@
-import { SignedIn, SignedOut, SignInButton, UserButton } from '@clerk/nextjs'
+"use client";
+
+import { useAuth, useUser, SignInButton, UserButton } from '@clerk/nextjs'
 
 export default function Navbar() {
+  const { isSignedIn } = useAuth()
+  const { user } = useUser()
+
   return (
     <nav className="flex items-center justify-between px-8 py-5 bg-black border-b border-yellow-900/30">
       
@@ -18,21 +23,18 @@ export default function Navbar() {
 
       {/* Auth Buttons */}
       <div className="flex items-center gap-4">
-        <SignedOut>
+        {!isSignedIn ? (
           <SignInButton mode="modal">
             <button className="px-5 py-2 bg-yellow-500 text-black font-bold rounded-full hover:bg-yellow-400 transition-all text-sm">
               Sign In
             </button>
           </SignInButton>
-        </SignedOut>
-
-        <SignedIn>
-          <UserButton
-            appearance={{
-              variables: { colorPrimary: '#D4AF37' }
-            }}
-          />
-        </SignedIn>
+        ) : (
+          <div className="flex items-center gap-3">
+            <span className="text-sm text-gray-400">{user?.firstName}</span>
+            <UserButton appearance={{ variables: { colorPrimary: '#D4AF37' } }} />
+          </div>
+        )}
       </div>
 
     </nav>
