@@ -7,7 +7,7 @@ import { useAuth, useUser, SignInButton, SignUpButton, UserButton } from "@clerk
 
 const categories = [
   { icon: "🏖️", label: "Beachfront", count: "2,847" },
-  { icon: "🏔️", label: "Mountain", count: "1,923" },
+  { icon: "⛰️", label: "Mountain", count: "1,923" },
   { icon: "🏙️", label: "City", count: "4,201" },
   { icon: "🌴", label: "Tropical", count: "1,456" },
   { icon: "🏡", label: "Countryside", count: "987" },
@@ -78,6 +78,10 @@ export default function Home() {
     p.title.toLowerCase().includes(search.toLowerCase())
   );
 
+  function scrollTo(id: string) {
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+  }
+
   return (
     <main style={{ fontFamily: "'Cormorant Garamond', serif", background: "#080808", minHeight: "100vh", color: "#fff", overflowX: "hidden" }}>
       <style>{`
@@ -92,7 +96,7 @@ export default function Home() {
         .nav-wrap.scrolled { background: rgba(8,8,8,0.95); backdrop-filter: blur(24px); border-bottom: 1px solid rgba(201,169,110,0.12); }
         .nav-inner { max-width: 1440px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; height: 80px; }
         .nav-links { display: flex; align-items: center; gap: 36px; }
-        .nav-link { color: rgba(255,255,255,0.6); text-decoration: none; font-family: 'DM Sans', sans-serif; font-size: 13px; letter-spacing: 0.5px; transition: color 0.2s; }
+        .nav-link { color: rgba(255,255,255,0.6); text-decoration: none; font-family: 'DM Sans', sans-serif; font-size: 13px; letter-spacing: 0.5px; transition: color 0.2s; cursor: pointer; background: none; border: none; }
         .nav-link:hover { color: #c9a96e; }
         .nav-actions { display: flex; align-items: center; gap: 12px; }
         .btn-gold { background: linear-gradient(135deg, #c9a96e 0%, #a07840 100%); color: #080808; border: none; border-radius: 40px; padding: 10px 24px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; letter-spacing: 1px; text-transform: uppercase; transition: all 0.3s; }
@@ -176,6 +180,8 @@ export default function Home() {
         .footer-bottom { max-width: 1440px; margin: 0 auto; border-top: 1px solid rgba(255,255,255,0.04); padding-top: 32px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
         .fade-up { animation: fadeUp 0.8s ease both; }
         @keyframes fadeUp { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+        input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1) opacity(0.6); cursor: pointer; width: 18px; height: 18px; }
+        input[type="date"]::-webkit-datetime-edit-fields-wrapper { color: rgba(255,255,255,0.7); }
         @media (max-width: 900px) {
           .nav-links { display: none; }
           .grid-4 { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
@@ -188,7 +194,7 @@ export default function Home() {
         }
       `}</style>
 
-      {/* ═══ NAVBAR ═══ */}
+      {/* NAVBAR */}
       <nav className={`nav-wrap ${scrolled ? "scrolled" : ""}`}>
         <div className="nav-inner">
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -199,13 +205,12 @@ export default function Home() {
           </div>
 
           <div className="nav-links">
-            <a href="#" className="nav-link">Discover</a>
-            <a href="#" className="nav-link">Experiences</a>
-            <a href="#" className="nav-link">Destinations</a>
-            <a href="#" className="nav-link">Become a Host</a>
+            <button className="nav-link" onClick={() => scrollTo("properties")}>Discover</button>
+            <button className="nav-link" onClick={() => scrollTo("experiences")}>Experiences</button>
+            <button className="nav-link" onClick={() => scrollTo("destinations")}>Destinations</button>
+            <Link href="/host/dashboard" className="nav-link" style={{ textDecoration: "none" }}>Become a Host</Link>
           </div>
 
-          {/* ✅ CLERK AUTH — uses hooks instead of SignedIn/SignedOut */}
           <div className="nav-actions">
             {!isSignedIn ? (
               <>
@@ -218,9 +223,9 @@ export default function Home() {
               </>
             ) : (
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.5)" }}>
+                <Link href="/dashboard" style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.5)", textDecoration: "none" }}>
                   {user?.firstName}
-                </span>
+                </Link>
                 <UserButton appearance={{ variables: { colorPrimary: "#D4AF37" } }} />
               </div>
             )}
@@ -228,7 +233,7 @@ export default function Home() {
         </div>
       </nav>
 
-      {/* ═══ HERO ═══ */}
+      {/* HERO */}
       <section className="hero">
         {heroSlides.map((slide, i) => (
           <div key={i} className={`hero-slide ${i === heroIndex ? "active" : "inactive"}`}>
@@ -248,10 +253,15 @@ export default function Home() {
           <div className="fade-up search-wrap" style={{ animationDelay: "0.7s" }}>
             <input className="search-input" type="text" placeholder="Where do you want to go?" value={search} onChange={e => setSearch(e.target.value)} />
             <div className="search-sep" />
-            <input className="search-input" type="date" style={{ width: 148 }} />
+            <input
+              className="search-input"
+              type="date"
+              style={{ width: 148, colorScheme: "dark" }}
+              onClick={e => (e.target as HTMLInputElement).showPicker?.()}
+            />
             <div className="search-sep" />
             <input className="search-input" type="text" placeholder="Guests" style={{ width: 90 }} />
-            <button className="search-btn">🔍</button>
+            <button className="search-btn" onClick={() => scrollTo("properties")}>🔍</button>
           </div>
           <div className="hero-dots fade-up" style={{ animationDelay: "0.9s" }}>
             {heroSlides.map((slide, i) => (
@@ -268,16 +278,16 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ═══ MARQUEE ═══ */}
+      {/* MARQUEE */}
       <div className="marquee-wrap">
         <div className="marquee-inner">
-          {["🏖️ Maldives Villas", "🏔️ Swiss Chalets", "🌴 Bali Retreats", "🏛️ Santorini Suites", "🌊 Amalfi Coast", "🎿 Aspen Lodges", "🏯 Kyoto Ryokans", "🦁 Safari Glamping", "🏖️ Maldives Villas", "🏔️ Swiss Chalets", "🌴 Bali Retreats", "🏛️ Santorini Suites", "🌊 Amalfi Coast", "🎿 Aspen Lodges", "🏯 Kyoto Ryokans", "🦁 Safari Glamping"].map((item, i) => (
+          {["🏖️ Maldives Villas", "⛰️ Swiss Chalets", "🌴 Bali Retreats", "🛕 Santorini Suites", "🌊 Amalfi Coast", "🎿 Aspen Lodges", "🏯 Kyoto Ryokans", "🦁 Safari Glamping", "🏖️ Maldives Villas", "⛰️ Swiss Chalets", "🌴 Bali Retreats", "🛕 Santorini Suites", "🌊 Amalfi Coast", "🎿 Aspen Lodges", "🏯 Kyoto Ryokans", "🦁 Safari Glamping"].map((item, i) => (
             <span key={i} className="marquee-item">{item} <span className="marquee-dot">◆</span></span>
           ))}
         </div>
       </div>
 
-      {/* ═══ STATS ═══ */}
+      {/* STATS */}
       <section style={{ padding: "80px 0" }}>
         <div className="section-wrap">
           <div className="stats-grid">
@@ -297,7 +307,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ═══ CATEGORIES ═══ */}
+      {/* CATEGORIES */}
       <section style={{ paddingBottom: 72 }}>
         <div className="section-wrap">
           <span className="section-label">Browse by type</span>
@@ -313,8 +323,8 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ═══ PROPERTIES ═══ */}
-      <section style={{ paddingBottom: 100 }}>
+      {/* PROPERTIES */}
+      <section id="properties" style={{ paddingBottom: 100 }}>
         <div className="section-wrap">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 44 }}>
             <div>
@@ -375,8 +385,8 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ═══ DESTINATIONS ═══ */}
-      <section style={{ paddingBottom: 100 }}>
+      {/* DESTINATIONS */}
+      <section id="destinations" style={{ paddingBottom: 100 }}>
         <div className="section-wrap">
           <span className="section-label">Top Destinations</span>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 40 }}>
@@ -406,8 +416,8 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ═══ WHY VILORA'S ═══ */}
-      <section style={{ background: "rgba(201,169,110,0.02)", borderTop: "1px solid rgba(201,169,110,0.07)", borderBottom: "1px solid rgba(201,169,110,0.07)", padding: "100px 0" }}>
+      {/* EXPERIENCES / WHY VILORA'S */}
+      <section id="experiences" style={{ background: "rgba(201,169,110,0.02)", borderTop: "1px solid rgba(201,169,110,0.07)", borderBottom: "1px solid rgba(201,169,110,0.07)", padding: "100px 0" }}>
         <div className="section-wrap">
           <div className="why-grid">
             <div>
@@ -454,7 +464,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ═══ HOST BANNER ═══ */}
+      {/* HOST BANNER */}
       <section style={{ padding: "100px 0" }}>
         <div className="section-wrap">
           <div className="host-banner">
@@ -472,15 +482,17 @@ export default function Home() {
                 </p>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                <button className="btn-gold" style={{ fontSize: 13, padding: "16px 44px" }}>Start Hosting →</button>
-                <button className="btn-outline" style={{ fontSize: 13 }}>Learn More</button>
+                <Link href="/host/dashboard">
+                  <button className="btn-gold" style={{ fontSize: 13, padding: "16px 44px" }}>Start Hosting →</button>
+                </Link>
+                <button className="btn-outline" style={{ fontSize: 13 }} onClick={() => scrollTo("experiences")}>Learn More</button>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ═══ FOOTER ═══ */}
+      {/* FOOTER */}
       <footer className="footer">
         <div className="footer-grid">
           <div>
