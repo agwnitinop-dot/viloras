@@ -183,7 +183,7 @@ export default function HostDashboard() {
           </Link>
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
             <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "#c9a96e", letterSpacing: 1, textTransform: "uppercase" }}>Host Dashboard</span>
-            <UserButton afterSignOutUrl="/" />
+            <UserButton />
           </div>
         </div>
       </nav>
