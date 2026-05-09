@@ -198,7 +198,7 @@ export default function GuestDashboard() {
           </Link>
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
             <Link href="/" style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.4)", textDecoration: "none", letterSpacing: "0.5px" }}>← Browse stays</Link>
-            <UserButton afterSignOutUrl="/" />
+            <UserButton />
           </div>
         </div>
       </nav>
