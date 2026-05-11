@@ -6,11 +6,8 @@ import { useRouter } from "next/navigation";
 import { useAuth, useUser } from "@clerk/nextjs";
 import { supabase } from "@/lib/supabase";
 
-// Razorpay type declaration
 declare global {
-  interface Window {
-    Razorpay: any;
-  }
+  interface Window { Razorpay: any; }
 }
 
 const properties = [
@@ -18,13 +15,7 @@ const properties = [
     id: 0,
     title: "Luxury Beachfront Villa",
     location: "Miami, Florida, United States",
-    price: 320,
-    rating: 4.97,
-    reviews: 128,
-    guests: 8,
-    bedrooms: 4,
-    beds: 5,
-    baths: 3,
+    price: 320, rating: 4.97, reviews: 128, guests: 8, bedrooms: 4, beds: 5, baths: 3,
     description: "Wake up to breathtaking ocean views in this stunning beachfront villa. Featuring floor-to-ceiling windows, a private infinity pool, and direct beach access, this is the ultimate luxury escape. The open-plan living area flows seamlessly to a sprawling terrace perfect for sunset dining.",
     images: [
       "https://images.unsplash.com/photo-1507089947367-19c1da9775ae?w=1200&q=80",
@@ -34,16 +25,11 @@ const properties = [
       "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800&q=80",
     ],
     amenities: [
-      { icon: "🏊", label: "Private pool" },
-      { icon: "🌊", label: "Beachfront" },
-      { icon: "🍳", label: "Full kitchen" },
-      { icon: "📶", label: "Fast WiFi" },
-      { icon: "🚗", label: "Free parking" },
-      { icon: "❄️", label: "Air conditioning" },
-      { icon: "🖥️", label: "Smart TV" },
-      { icon: "🧺", label: "Washer & dryer" },
-      { icon: "🔥", label: "BBQ grill" },
-      { icon: "🏋️", label: "Gym access" },
+      { icon: "🏊", label: "Private pool" }, { icon: "🌊", label: "Beachfront" },
+      { icon: "🍳", label: "Full kitchen" }, { icon: "📶", label: "Fast WiFi" },
+      { icon: "🚗", label: "Free parking" }, { icon: "❄️", label: "Air conditioning" },
+      { icon: "🖥️", label: "Smart TV" }, { icon: "🧺", label: "Washer & dryer" },
+      { icon: "🔥", label: "BBQ grill" }, { icon: "🏋️", label: "Gym access" },
     ],
     host: { name: "Sarah", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&q=80", joined: "2019", totalReviews: 342, superhost: true },
     reviewList: [
@@ -56,13 +42,7 @@ const properties = [
     id: 1,
     title: "Modern Penthouse Suite",
     location: "Manhattan, New York, United States",
-    price: 450,
-    rating: 4.95,
-    reviews: 214,
-    guests: 4,
-    bedrooms: 2,
-    beds: 2,
-    baths: 2,
+    price: 450, rating: 4.95, reviews: 214, guests: 4, bedrooms: 2, beds: 2, baths: 2,
     description: "Experience New York City like never before from this jaw-dropping penthouse suite. Panoramic skyline views, designer interiors, and a rooftop terrace make this an unforgettable urban escape.",
     images: [
       "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=1200&q=80",
@@ -72,16 +52,11 @@ const properties = [
       "https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=800&q=80",
     ],
     amenities: [
-      { icon: "🌆", label: "Skyline view" },
-      { icon: "🏙️", label: "Rooftop terrace" },
-      { icon: "🍳", label: "Full kitchen" },
-      { icon: "📶", label: "Fast WiFi" },
-      { icon: "🚪", label: "Doorman" },
-      { icon: "❄️", label: "Air conditioning" },
-      { icon: "🖥️", label: "Smart TV" },
-      { icon: "🧺", label: "Washer & dryer" },
-      { icon: "🛗", label: "Private elevator" },
-      { icon: "🔒", label: "24/7 security" },
+      { icon: "🌆", label: "Skyline view" }, { icon: "🏙️", label: "Rooftop terrace" },
+      { icon: "🍳", label: "Full kitchen" }, { icon: "📶", label: "Fast WiFi" },
+      { icon: "🚪", label: "Doorman" }, { icon: "❄️", label: "Air conditioning" },
+      { icon: "🖥️", label: "Smart TV" }, { icon: "🧺", label: "Washer & dryer" },
+      { icon: "🛗", label: "Private elevator" }, { icon: "🔒", label: "24/7 security" },
     ],
     host: { name: "Michael", avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&q=80", joined: "2018", totalReviews: 521, superhost: true },
     reviewList: [
@@ -94,13 +69,7 @@ const properties = [
     id: 2,
     title: "Malibu Beach House",
     location: "Malibu, California, United States",
-    price: 580,
-    rating: 4.99,
-    reviews: 87,
-    guests: 6,
-    bedrooms: 3,
-    beds: 4,
-    baths: 2,
+    price: 580, rating: 4.99, reviews: 87, guests: 6, bedrooms: 3, beds: 4, baths: 2,
     description: "This iconic Malibu beach house sits directly on the sand with unobstructed Pacific Ocean views. Celebrity-worthy interiors, a wraparound deck, and private beach access make this the ultimate California dream.",
     images: [
       "https://images.unsplash.com/photo-1493809842364-78817add7ffb?w=1200&q=80",
@@ -110,16 +79,11 @@ const properties = [
       "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800&q=80",
     ],
     amenities: [
-      { icon: "🌊", label: "Private beach" },
-      { icon: "🌅", label: "Ocean view" },
-      { icon: "🍳", label: "Gourmet kitchen" },
-      { icon: "📶", label: "Fast WiFi" },
-      { icon: "🚗", label: "2 car garage" },
-      { icon: "❄️", label: "Air conditioning" },
-      { icon: "🔥", label: "Fire pit" },
-      { icon: "🛶", label: "Kayaks included" },
-      { icon: "🐾", label: "Pet friendly" },
-      { icon: "🎵", label: "Sound system" },
+      { icon: "🌊", label: "Private beach" }, { icon: "🌅", label: "Ocean view" },
+      { icon: "🍳", label: "Gourmet kitchen" }, { icon: "📶", label: "Fast WiFi" },
+      { icon: "🚗", label: "2 car garage" }, { icon: "❄️", label: "Air conditioning" },
+      { icon: "🔥", label: "Fire pit" }, { icon: "🛶", label: "Kayaks included" },
+      { icon: "🐾", label: "Pet friendly" }, { icon: "🎵", label: "Sound system" },
     ],
     host: { name: "Jessica", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&q=80", joined: "2020", totalReviews: 189, superhost: true },
     reviewList: [
@@ -132,13 +96,7 @@ const properties = [
     id: 3,
     title: "Mountain Retreat Cabin",
     location: "Aspen, Colorado, United States",
-    price: 275,
-    rating: 4.93,
-    reviews: 156,
-    guests: 6,
-    bedrooms: 3,
-    beds: 4,
-    baths: 2,
+    price: 275, rating: 4.93, reviews: 156, guests: 6, bedrooms: 3, beds: 4, baths: 2,
     description: "Cozy mountain cabin surrounded by pine trees with stunning views of the Rockies. Perfect for skiing, hiking, and relaxing by the fireplace.",
     images: [
       "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1200&q=80",
@@ -148,16 +106,11 @@ const properties = [
       "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800&q=80",
     ],
     amenities: [
-      { icon: "🏔️", label: "Mountain view" },
-      { icon: "🔥", label: "Fireplace" },
-      { icon: "🍳", label: "Full kitchen" },
-      { icon: "📶", label: "Fast WiFi" },
-      { icon: "🎿", label: "Ski-in/out" },
-      { icon: "❄️", label: "Heated floors" },
-      { icon: "🛁", label: "Hot tub" },
-      { icon: "🪵", label: "Wood burning stove" },
-      { icon: "🚗", label: "Garage parking" },
-      { icon: "🏋️", label: "Gym access" },
+      { icon: "🏔️", label: "Mountain view" }, { icon: "🔥", label: "Fireplace" },
+      { icon: "🍳", label: "Full kitchen" }, { icon: "📶", label: "Fast WiFi" },
+      { icon: "🎿", label: "Ski-in/out" }, { icon: "❄️", label: "Heated floors" },
+      { icon: "🛁", label: "Hot tub" }, { icon: "🪵", label: "Wood burning stove" },
+      { icon: "🚗", label: "Garage parking" }, { icon: "🏋️", label: "Gym access" },
     ],
     host: { name: "Robert", avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&q=80", joined: "2017", totalReviews: 289, superhost: true },
     reviewList: [
@@ -190,6 +143,7 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
   const [bookingSuccess, setBookingSuccess] = useState(false);
   const [paymentId, setPaymentId] = useState("");
 
+  const today = new Date().toISOString().split("T")[0];
   const nights = checkIn && checkOut
     ? Math.max(1, Math.round((new Date(checkOut).getTime() - new Date(checkIn).getTime()) / 86400000))
     : 5;
@@ -197,48 +151,28 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
   const cleaningFee = 95;
   const serviceFee = Math.round(subtotal * 0.12);
   const total = subtotal + cleaningFee + serviceFee;
-  // Convert USD to INR approximately for Razorpay
   const totalINR = Math.round(total * 83);
 
   function handleReserveClick() {
-    if (!isSignedIn) {
-      router.push("/sign-in");
-      return;
-    }
-    if (!checkIn || !checkOut) {
-      setBookingError("Please select check-in and check-out dates.");
-      return;
-    }
-    if (new Date(checkOut) <= new Date(checkIn)) {
-      setBookingError("Check-out must be after check-in.");
-      return;
-    }
+    if (!isSignedIn) { router.push("/sign-in"); return; }
+    if (!checkIn || !checkOut) { setBookingError("Please select check-in and check-out dates."); return; }
+    if (new Date(checkOut) <= new Date(checkIn)) { setBookingError("Check-out must be after check-in."); return; }
     setBookingError("");
     setShowPaymentModal(true);
   }
 
   async function handleRazorpayPayment() {
     setBookingLoading(true);
-
     try {
-      // Step 1: Create Razorpay order
       const res = await fetch("/api/razorpay", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          amount: totalINR,
-          currency: "INR",
-          receipt: `booking_${Date.now()}`,
-        }),
+        body: JSON.stringify({ amount: totalINR, currency: "INR", receipt: `booking_${Date.now()}` }),
       });
-
       const { orderId } = await res.json();
-
-      // Step 2: Load Razorpay script
       const script = document.createElement("script");
       script.src = "https://checkout.razorpay.com/v1/checkout.js";
       document.body.appendChild(script);
-
       script.onload = () => {
         const options = {
           key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
@@ -246,33 +180,24 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
           currency: "INR",
           name: "Vilora's",
           description: `${property.title} - ${nights} nights`,
-          image: "https://viloras-agwnitinop-dots-projects.vercel.app/favicon.ico",
           order_id: orderId,
           prefill: {
             name: user?.firstName + " " + user?.lastName,
             email: user?.emailAddresses[0]?.emailAddress,
           },
-          theme: {
-            color: "#c9a96e",
-          },
+          theme: { color: "#c9a96e" },
           handler: async function (response: any) {
-            // Step 3: Payment successful — save booking
             setPaymentId(response.razorpay_payment_id);
             await saveBooking(response.razorpay_payment_id);
           },
-          modal: {
-            ondismiss: function () {
-              setBookingLoading(false);
-            },
-          },
+          modal: { ondismiss: function () { setBookingLoading(false); } },
         };
-
         const rzp = new window.Razorpay(options);
         rzp.open();
         setShowPaymentModal(false);
         setBookingLoading(false);
       };
-    } catch (error) {
+    } catch {
       setBookingError("Payment failed. Please try again.");
       setBookingLoading(false);
     }
@@ -289,7 +214,6 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
       total_price: total,
       status: "confirmed",
     });
-
     if (error) {
       setBookingError("Payment successful but booking save failed. Contact support.");
     } else {
@@ -298,7 +222,7 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
     }
   }
 
-  // ✅ SUCCESS SCREEN
+  // SUCCESS SCREEN
   if (bookingSuccess) {
     return (
       <div style={{ background: "#080808", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'DM Sans', sans-serif" }}>
@@ -316,7 +240,7 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
               View My Bookings
             </button>
             <button onClick={() => router.push("/")}
-              style={{ background: "transparent", color: "rgba(255,255,255,0.5)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 40, padding: "12px 28px", fontSize: 12, cursor: "pointer", letterSpacing: 1, textTransform: "uppercase" }}>
+              style={{ background: "transparent", color: "rgba(255,255,255,0.5)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 40, padding: "12px 28px", fontSize: 12, cursor: "pointer" }}>
               Back to Home
             </button>
           </div>
@@ -332,8 +256,28 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
         * { box-sizing: border-box; margin: 0; padding: 0; }
         ::-webkit-scrollbar { width: 4px; }
         ::-webkit-scrollbar-thumb { background: #c9a96e; border-radius: 2px; }
+
+        /* DATE INPUT FIX */
         input[type="date"] { color-scheme: dark; }
-        input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1) opacity(0.3); cursor: pointer; }
+        input[type="date"]::-webkit-calendar-picker-indicator {
+          filter: invert(1) opacity(0.7);
+          cursor: pointer;
+          width: 18px;
+          height: 18px;
+          padding: 0;
+        }
+        input[type="date"]::-webkit-datetime-edit { color: rgba(255,255,255,0.85); }
+        input[type="date"]::-webkit-datetime-edit-fields-wrapper { color: rgba(255,255,255,0.85); }
+        input[type="date"]::-webkit-datetime-edit-text { color: rgba(201,169,110,0.5); }
+        input[type="date"]::-webkit-datetime-edit-month-field:focus,
+        input[type="date"]::-webkit-datetime-edit-day-field:focus,
+        input[type="date"]::-webkit-datetime-edit-year-field:focus {
+          background: rgba(201,169,110,0.2);
+          border-radius: 3px;
+          color: #fff;
+          outline: none;
+        }
+
         .v-logo { font-family: 'Cormorant Garamond', serif; font-size: 20px; font-weight: 600; font-style: italic; background: linear-gradient(135deg, #c9a96e, #f0d898, #a07840); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
         .brand-name { font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; letter-spacing: 5px; text-transform: uppercase; background: linear-gradient(135deg, #c9a96e, #f0d898); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
         .gold-text { background: linear-gradient(135deg, #c9a96e, #f0d898, #a07840); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
@@ -343,9 +287,9 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
         .btn-gold { background: linear-gradient(135deg, #c9a96e, #a07840); color: #080808; border: none; border-radius: 40px; padding: 14px 28px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: 'DM Sans', sans-serif; letter-spacing: 1px; transition: all 0.3s; width: 100%; margin-top: 14px; text-transform: uppercase; }
         .btn-gold:hover { opacity: 0.9; box-shadow: 0 8px 24px rgba(201,169,110,0.35); transform: translateY(-1px); }
         .btn-gold:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
-        .btn-outline-sm { background: transparent; color: rgba(255,255,255,0.6); border: 1px solid rgba(255,255,255,0.12); border-radius: 40px; padding: 9px 18px; font-size: 12px; cursor: pointer; font-family: 'DM Sans', sans-serif; letter-spacing: 0.5px; transition: all 0.3s; display: flex; align-items: center; gap: 6px; }
+        .btn-outline-sm { background: transparent; color: rgba(255,255,255,0.6); border: 1px solid rgba(255,255,255,0.12); border-radius: 40px; padding: 9px 18px; font-size: 12px; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.3s; display: flex; align-items: center; gap: 6px; }
         .btn-outline-sm:hover { border-color: #c9a96e; color: #c9a96e; }
-        .btn-show-more { background: transparent; border: 1px solid rgba(201,169,110,0.3); border-radius: 10px; padding: 12px 24px; color: #c9a96e; font-size: 13px; font-family: 'DM Sans', sans-serif; cursor: pointer; margin-top: 16px; transition: all 0.3s; letter-spacing: 0.5px; }
+        .btn-show-more { background: transparent; border: 1px solid rgba(201,169,110,0.3); border-radius: 10px; padding: 12px 24px; color: #c9a96e; font-size: 13px; font-family: 'DM Sans', sans-serif; cursor: pointer; margin-top: 16px; transition: all 0.3s; }
         .btn-show-more:hover { background: rgba(201,169,110,0.08); }
         .photo-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 260px 260px; gap: 10px; border-radius: 20px; overflow: hidden; cursor: pointer; }
         .photo-main { grid-row: 1 / 3; overflow: hidden; }
@@ -355,7 +299,7 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
         .photo-thumb { overflow: hidden; position: relative; }
         .photo-thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s; display: block; }
         .photo-thumb:hover img { transform: scale(1.06); }
-        .show-all-btn { position: absolute; bottom: 12px; right: 12px; background: rgba(8,8,8,0.8); backdrop-filter: blur(8px); border: 1px solid rgba(201,169,110,0.3); border-radius: 8px; padding: 6px 14px; font-size: 11px; font-family: 'DM Sans', sans-serif; color: #c9a96e; cursor: pointer; letter-spacing: 0.5px; }
+        .show-all-btn { position: absolute; bottom: 12px; right: 12px; background: rgba(8,8,8,0.8); backdrop-filter: blur(8px); border: 1px solid rgba(201,169,110,0.3); border-radius: 8px; padding: 6px 14px; font-size: 11px; font-family: 'DM Sans', sans-serif; color: #c9a96e; cursor: pointer; }
         .gallery-overlay { position: fixed; inset: 0; background: rgba(4,4,4,0.97); z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; }
         .gallery-close { position: absolute; top: 24px; right: 24px; background: rgba(201,169,110,0.1); border: 1px solid rgba(201,169,110,0.2); color: #c9a96e; font-size: 18px; cursor: pointer; border-radius: 50%; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
         .gallery-arrow { background: rgba(201,169,110,0.1); border: 1px solid rgba(201,169,110,0.2); color: #c9a96e; font-size: 22px; cursor: pointer; border-radius: 50%; width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; flex-shrink: 0; }
@@ -373,12 +317,13 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
         .review-card { padding: 24px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
         .booking-card { width: 400px; position: sticky; top: 88px; flex-shrink: 0; }
         .booking-box { background: #0d0d0d; border: 1px solid rgba(201,169,110,0.15); border-radius: 20px; padding: 28px; box-shadow: 0 24px 64px rgba(0,0,0,0.5); }
-        .date-box { border: 1px solid rgba(201,169,110,0.15); border-radius: 12px; overflow: hidden; margin-bottom: 12px; }
+        .date-box { border: 1px solid rgba(201,169,110,0.2); border-radius: 12px; overflow: hidden; margin-bottom: 12px; background: rgba(255,255,255,0.02); }
         .date-row { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid rgba(201,169,110,0.1); }
-        .date-field { padding: 14px 18px; }
+        .date-field { padding: 14px 18px; cursor: pointer; transition: background 0.2s; }
+        .date-field:hover { background: rgba(201,169,110,0.05); }
         .date-field:first-child { border-right: 1px solid rgba(201,169,110,0.1); }
-        .date-label { font-family: 'DM Sans', sans-serif; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: rgba(201,169,110,0.6); margin-bottom: 6px; }
-        .date-input { background: transparent; border: none; outline: none; color: #fff; font-family: 'DM Sans', sans-serif; font-size: 13px; width: 100%; cursor: pointer; }
+        .date-label { font-family: 'DM Sans', sans-serif; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: rgba(201,169,110,0.7); margin-bottom: 8px; }
+        .date-input { background: transparent; border: none; outline: none; color: #fff; font-family: 'DM Sans', sans-serif; font-size: 14px; width: 100%; cursor: pointer; }
         .guests-field { padding: 14px 18px; }
         .price-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; font-family: 'DM Sans', sans-serif; font-size: 14px; }
         .price-row-underline { text-decoration: underline; color: rgba(255,255,255,0.5); text-underline-offset: 3px; }
@@ -389,8 +334,6 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
         /* PAYMENT MODAL */
         .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); z-index: 500; display: flex; align-items: center; justify-content: center; padding: 24px; }
         .modal-box { background: #0f0f0f; border: 1px solid rgba(201,169,110,0.25); border-radius: 24px; padding: 40px; max-width: 460px; width: 100%; box-shadow: 0 40px 100px rgba(0,0,0,0.8); }
-        .modal-title { font-family: 'Cormorant Garamond', serif; font-size: 28px; font-weight: 300; color: #fff; margin-bottom: 6px; }
-        .modal-subtitle { font-family: 'DM Sans', sans-serif; font-size: 13px; color: rgba(255,255,255,0.35); margin-bottom: 28px; }
         .modal-row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.04); font-family: 'DM Sans', sans-serif; font-size: 14px; }
         .modal-total { display: flex; justify-content: space-between; padding: 18px 0 0; font-family: 'DM Sans', sans-serif; font-size: 16px; font-weight: 600; }
         .pay-btn { width: 100%; background: linear-gradient(135deg, #c9a96e, #a07840); color: #080808; border: none; border-radius: 40px; padding: 16px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: 'DM Sans', sans-serif; letter-spacing: 1.5px; text-transform: uppercase; margin-top: 24px; transition: all 0.3s; display: flex; align-items: center; justify-content: center; gap: 10px; }
@@ -398,6 +341,8 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
         .pay-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
         .cancel-btn { width: 100%; background: transparent; color: rgba(255,255,255,0.3); border: none; padding: 12px; font-size: 13px; cursor: pointer; font-family: 'DM Sans', sans-serif; margin-top: 8px; transition: color 0.2s; }
         .cancel-btn:hover { color: rgba(255,255,255,0.6); }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
 
         @media (max-width: 900px) {
           .content-wrap { flex-direction: column; padding: 24px; }
@@ -408,37 +353,35 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
         }
       `}</style>
 
-      {/* ✅ PAYMENT MODAL */}
+      {/* PAYMENT MODAL */}
       {showPaymentModal && (
-        <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && setShowPaymentModal(false)}>
+        <div className="modal-overlay" onClick={e => e.target === e.currentTarget && setShowPaymentModal(false)}>
           <div className="modal-box">
             <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
               <div style={{ width: 40, height: 40, background: "linear-gradient(135deg, #c9a96e, #a07840)", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center" }}>
                 <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 20, fontStyle: "italic", fontWeight: 600, color: "#080808" }}>V</span>
               </div>
               <div>
-                <p className="modal-title" style={{ fontSize: 22, marginBottom: 0 }}>Confirm & Pay</p>
-                <p className="modal-subtitle" style={{ marginBottom: 0 }}>Secure payment via Razorpay</p>
+                <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 22, color: "#fff", marginBottom: 0 }}>Confirm & Pay</p>
+                <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.35)" }}>Secure payment via Razorpay</p>
               </div>
             </div>
 
             {/* Booking Summary */}
             <div style={{ background: "#161616", borderRadius: 14, padding: "18px 20px", marginBottom: 20 }}>
               <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18, marginBottom: 4 }}>{property.title}</p>
-              <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.3)", letterSpacing: 1 }}>{property.location}</p>
-              <div style={{ display: "flex", gap: 16, marginTop: 12 }}>
-                <div>
-                  <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 9, letterSpacing: 2, color: "rgba(255,255,255,0.3)", textTransform: "uppercase" }}>Check In</p>
-                  <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: "#fff" }}>{checkIn}</p>
-                </div>
-                <div>
-                  <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 9, letterSpacing: 2, color: "rgba(255,255,255,0.3)", textTransform: "uppercase" }}>Check Out</p>
-                  <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: "#fff" }}>{checkOut}</p>
-                </div>
-                <div>
-                  <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 9, letterSpacing: 2, color: "rgba(255,255,255,0.3)", textTransform: "uppercase" }}>Guests</p>
-                  <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: "#fff" }}>{guests}</p>
-                </div>
+              <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.3)", letterSpacing: 1, marginBottom: 12 }}>{property.location}</p>
+              <div style={{ display: "flex", gap: 16 }}>
+                {[
+                  { label: "Check In", value: checkIn },
+                  { label: "Check Out", value: checkOut },
+                  { label: "Guests", value: String(guests) },
+                ].map(d => (
+                  <div key={d.label}>
+                    <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 9, letterSpacing: 2, color: "rgba(255,255,255,0.3)", textTransform: "uppercase" }}>{d.label}</p>
+                    <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: "#fff" }}>{d.value}</p>
+                  </div>
+                ))}
               </div>
             </div>
 
@@ -463,22 +406,13 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
               <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.25)" }}>≈ ₹{totalINR.toLocaleString()} INR</span>
             </div>
 
-            {/* Pay Button */}
             <button className="pay-btn" onClick={handleRazorpayPayment} disabled={bookingLoading}>
-              {bookingLoading ? (
-                <>
-                  <div style={{ width: 16, height: 16, border: "2px solid #080808", borderTopColor: "transparent", borderRadius: "50%", animation: "spin 0.8s linear infinite" }} />
-                  Processing...
-                </>
-              ) : (
-                <>💳 Pay ₹{totalINR.toLocaleString()} via Razorpay</>
-              )}
+              {bookingLoading
+                ? <div style={{ width: 16, height: 16, border: "2px solid #080808", borderTopColor: "transparent", borderRadius: "50%", animation: "spin 0.8s linear infinite" }} />
+                : <>💳 Pay ₹{totalINR.toLocaleString()} via Razorpay</>}
             </button>
             <button className="cancel-btn" onClick={() => setShowPaymentModal(false)}>Cancel</button>
 
-            <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-
-            {/* Trust badges */}
             <div style={{ display: "flex", justifyContent: "center", gap: 20, marginTop: 16 }}>
               {["🔒 Secure", "⚡ Instant", "🛡️ Protected"].map(b => (
                 <span key={b} style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.2)" }}>{b}</span>
@@ -501,7 +435,9 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
             <button onClick={() => setWishlist(!wishlist)} className="btn-outline-sm">
               {wishlist ? "❤️" : "🤍"} Save
             </button>
-            <button className="btn-outline-sm">🔗 Share</button>
+            <button className="btn-outline-sm" onClick={() => { if (navigator.share) { navigator.share({ title: property.title, url: window.location.href }); } else { navigator.clipboard.writeText(window.location.href); alert("Link copied!"); } }}>
+              🔗 Share
+            </button>
           </div>
         </div>
       </nav>
@@ -658,19 +594,33 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
 
             <div className="date-box">
               <div className="date-row">
-                <div className="date-field">
+                <div className="date-field" onClick={() => (document.getElementById("checkin-input") as HTMLInputElement)?.showPicker?.()}>
                   <div className="date-label">Check-in</div>
-                  <input className="date-input" type="date" value={checkIn} onChange={e => setCheckIn(e.target.value)} min={new Date().toISOString().split("T")[0]} />
+                  <input
+                    id="checkin-input"
+                    className="date-input"
+                    type="date"
+                    value={checkIn}
+                    onChange={e => setCheckIn(e.target.value)}
+                    min={today}
+                  />
                 </div>
-                <div className="date-field">
+                <div className="date-field" onClick={() => (document.getElementById("checkout-input") as HTMLInputElement)?.showPicker?.()}>
                   <div className="date-label">Checkout</div>
-                  <input className="date-input" type="date" value={checkOut} onChange={e => setCheckOut(e.target.value)} min={checkIn || new Date().toISOString().split("T")[0]} />
+                  <input
+                    id="checkout-input"
+                    className="date-input"
+                    type="date"
+                    value={checkOut}
+                    onChange={e => setCheckOut(e.target.value)}
+                    min={checkIn || today}
+                  />
                 </div>
               </div>
               <div className="guests-field">
                 <div className="date-label">Guests</div>
                 <select value={guests} onChange={e => setGuests(Number(e.target.value))}
-                  style={{ background: "transparent", border: "none", outline: "none", color: "#fff", fontFamily: "'DM Sans', sans-serif", fontSize: 13, cursor: "pointer", width: "100%" }}>
+                  style={{ background: "transparent", border: "none", outline: "none", color: "#fff", fontFamily: "'DM Sans', sans-serif", fontSize: 14, cursor: "pointer", width: "100%" }}>
                   {Array.from({ length: property.guests }, (_, i) => (
                     <option key={i + 1} value={i + 1} style={{ background: "#111" }}>{i + 1} guest{i > 0 ? "s" : ""}</option>
                   ))}
@@ -678,7 +628,6 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
               </div>
             </div>
 
-            {/* ✅ RESERVE BUTTON → opens payment modal */}
             <button className="btn-gold" onClick={handleReserveClick} disabled={bookingLoading}>
               {isSignedIn ? "Reserve Now →" : "Sign In to Reserve →"}
             </button>
@@ -687,24 +636,33 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
 
             <p style={{ textAlign: "center", fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.25)", marginTop: 12 }}>You won't be charged yet</p>
 
-            <div style={{ marginTop: 22, paddingTop: 22, borderTop: "1px solid rgba(201,169,110,0.08)" }}>
-              <div className="price-row">
-                <span className="price-row-underline">${property.price} × {nights} nights</span>
-                <span style={{ color: "rgba(255,255,255,0.7)" }}>${subtotal.toLocaleString()}</span>
+            {checkIn && checkOut && (
+              <div style={{ marginTop: 22, paddingTop: 22, borderTop: "1px solid rgba(201,169,110,0.08)" }}>
+                <div className="price-row">
+                  <span className="price-row-underline">${property.price} × {nights} nights</span>
+                  <span style={{ color: "rgba(255,255,255,0.7)" }}>${subtotal.toLocaleString()}</span>
+                </div>
+                <div className="price-row">
+                  <span className="price-row-underline">Cleaning fee</span>
+                  <span style={{ color: "rgba(255,255,255,0.7)" }}>${cleaningFee}</span>
+                </div>
+                <div className="price-row">
+                  <span className="price-row-underline">Vilora's service fee</span>
+                  <span style={{ color: "rgba(255,255,255,0.7)" }}>${serviceFee}</span>
+                </div>
+                <div className="total-row">
+                  <span>Total before taxes</span>
+                  <span className="gold-text">${total.toLocaleString()}</span>
+                </div>
+                <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.2)", textAlign: "right", marginTop: 4 }}>≈ ₹{totalINR.toLocaleString()} INR</p>
               </div>
-              <div className="price-row">
-                <span className="price-row-underline">Cleaning fee</span>
-                <span style={{ color: "rgba(255,255,255,0.7)" }}>${cleaningFee}</span>
+            )}
+
+            {(!checkIn || !checkOut) && (
+              <div style={{ marginTop: 22, paddingTop: 22, borderTop: "1px solid rgba(201,169,110,0.08)", textAlign: "center" }}>
+                <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.2)" }}>Select dates to see total price</p>
               </div>
-              <div className="price-row">
-                <span className="price-row-underline">Vilora's service fee</span>
-                <span style={{ color: "rgba(255,255,255,0.7)" }}>${serviceFee}</span>
-              </div>
-              <div className="total-row">
-                <span>Total before taxes</span>
-                <span className="gold-text">${total.toLocaleString()}</span>
-              </div>
-            </div>
+            )}
           </div>
 
           <div className="host-card">
@@ -734,6 +692,13 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
           </div>
           <span className="brand-name" style={{ fontSize: 11 }}>Vilora's</span>
           <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.2)", marginLeft: 8 }}>© 2026 Vilora's, Inc.</span>
+        </div>
+        <div style={{ display: "flex", gap: 20 }}>
+          {["Privacy", "Terms", "Support"].map(l => (
+            <a key={l} href="#" style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.2)", textDecoration: "none" }}
+              onMouseEnter={e => e.currentTarget.style.color = "#c9a96e"}
+              onMouseLeave={e => e.currentTarget.style.color = "rgba(255,255,255,0.2)"}>{l}</a>
+          ))}
         </div>
       </footer>
     </main>
