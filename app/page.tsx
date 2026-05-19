@@ -56,6 +56,7 @@ export default function Home() {
   const [currency, setCurrency] = useState<CurrencyCode>("USD");
   const [language, setLanguage] = useState<LanguageCode>("English");
   const [showPrefs, setShowPrefs] = useState(false);
+  const isHindi = language === "Hindi";
 
   useEffect(() => {
     async function fetchProperties() {
@@ -263,7 +264,7 @@ export default function Home() {
             <button className="nav-link" onClick={() => scrollTo("destinations")}>{t(language, "destinations")}</button>
             <button className="nav-link" onClick={() => scrollTo("map")}>{t(language, "map")}</button>
             <button className="nav-link" onClick={() => router.push("/search")}>{t(language, "search")}</button>
-            <Link href="/host/dashboard" className="nav-link" style={{ textDecoration: "none" }}>Become a Host</Link>
+            <Link href="/host/dashboard" className="nav-link" style={{ textDecoration: "none" }}>{isHindi ? "मेज़बान बनें" : "Become a Host"}</Link>
           </div>
 
           <div className="nav-actions">
@@ -297,15 +298,15 @@ export default function Home() {
           </div>
         ))}
         <div className="hero-content">
-          <span className="section-label fade-up" style={{ animationDelay: "0.1s" }}>The World's Finest Stays</span>
+          <span className="section-label fade-up" style={{ animationDelay: "0.1s" }}>{isHindi ? "दुनिया के श्रेष्ठ ठहराव" : "The World's Finest Stays"}</span>
           <h1 className="fade-up" style={{ animationDelay: "0.3s", fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(52px, 8vw, 100px)", fontWeight: 300, lineHeight: 1.02, marginBottom: 20, maxWidth: 860, letterSpacing: "-2px" }}>
-            Where every stay<br />
+            {isHindi ? "हर ठहराव" : "Where every stay"}<br />
             <em style={{ fontStyle: "italic", background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
-              becomes legendary
+              {isHindi ? "बन जाए यादगार" : "becomes legendary"}
             </em>
           </h1>
           <p className="fade-up" style={{ animationDelay: "0.5s", fontFamily: "'DM Sans', sans-serif", color: "rgba(255,255,255,0.5)", fontSize: 16, marginBottom: 44, fontWeight: 300 }}>
-            Handpicked villas, penthouses & hideaways across 190+ countries
+            {isHindi ? "190+ देशों में चुने हुए विला, पेंटहाउस और खास ठहराव" : "Handpicked villas, penthouses & hideaways across 190+ countries"}
           </p>
 
           {/* ═══ SEARCH BAR ═══ */}
@@ -339,9 +340,9 @@ export default function Home() {
               style={{ background: "transparent", border: "none", outline: "none", color: "rgba(255,255,255,0.5)", fontFamily: "'DM Sans', sans-serif", fontSize: 13, padding: "20px 16px", cursor: "pointer", width: 100, flexShrink: 0 }}
               onChange={e => setGuestsInput(e.target.value)}
             >
-              <option value="" style={{ background: "#111" }}>Guests</option>
+              <option value="" style={{ background: "#111" }}>{isHindi ? "मेहमान" : "Guests"}</option>
               {[1,2,3,4,5,6,7,8,9,10].map(n => (
-                <option key={n} value={n} style={{ background: "#111" }}>{n} guest{n > 1 ? "s" : ""}</option>
+                <option key={n} value={n} style={{ background: "#111" }}>{n} {isHindi ? "मेहमान" : `guest${n > 1 ? "s" : ""}`}</option>
               ))}
             </select>
             <button className="search-btn" onClick={handleSearch}>🔍</button>
@@ -421,7 +422,7 @@ export default function Home() {
       {/* ═══ CATEGORIES ═══ */}
       <section style={{ paddingBottom: 72 }}>
         <div className="section-wrap">
-          <span className="section-label">Browse by type</span>
+          <span className="section-label">{isHindi ? "प्रकार के अनुसार खोजें" : "Browse by type"}</span>
           <div className="cat-scroll">
             {categories.map(cat => (
               <button key={cat.label} className={`cat-pill ${activeCategory === cat.label ? "active" : ""}`} onClick={() => setActiveCategory(cat.label)}>
@@ -441,11 +442,11 @@ export default function Home() {
             <div>
               <span className="section-label">{t(language, "featured_stays")}</span>
               <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(32px, 4vw, 54px)", fontWeight: 300, lineHeight: 1.1 }}>
-                {search ? `Results for "${search}"` : `Exceptional ${activeCategory} Properties`}
+                {search ? (isHindi ? `"${search}" के लिए परिणाम` : `Results for "${search}"`) : (isHindi ? `${activeCategory} में शानदार ठहराव` : `Exceptional ${activeCategory} Properties`)}
               </h2>
             </div>
             <button className="btn-outline" style={{ fontSize: 11 }} onClick={() => router.push("/search")}>
-              View All →
+              {isHindi ? "सभी देखें →" : "View All →"}
             </button>
           </div>
 
@@ -476,13 +477,13 @@ export default function Home() {
                             <span>{p.rating}</span>
                           </div>
                         </div>
-                        <p className="prop-meta">{p.reviews} reviews · Entire villa</p>
+                        <p className="prop-meta">{p.reviews} {isHindi ? "समीक्षाएँ" : "reviews"} · {isHindi ? "पूरा विला" : "Entire villa"}</p>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
                           <div>
                             <span className="prop-price">{formatMoney(convertFromUSD(p.price, currency), currency)}</span>
-                            <span className="prop-price-label">/night</span>
+                            <span className="prop-price-label">{isHindi ? "/रात" : "/night"}</span>
                           </div>
-                          <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.18)" }}>est. {formatMoney(convertFromUSD(p.price * 5, currency), currency)} / 5 nights</span>
+                          <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.18)" }}>{isHindi ? "लगभग" : "est."} {formatMoney(convertFromUSD(p.price * 5, currency), currency)} / 5 {isHindi ? "रातें" : "nights"}</span>
                         </div>
                       </div>
                     </div>
@@ -494,9 +495,9 @@ export default function Home() {
 
           {!loading && filtered.length === 0 && (
             <div style={{ textAlign: "center", padding: "100px 20px" }}>
-              <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 36, marginBottom: 10 }}>No results found</p>
-              <p style={{ fontFamily: "'DM Sans', sans-serif", color: "rgba(255,255,255,0.3)", fontSize: 14, marginBottom: 24 }}>Try a different destination</p>
-              <button className="btn-gold" onClick={() => router.push("/search")}>Browse all stays →</button>
+              <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 36, marginBottom: 10 }}>{isHindi ? "कोई परिणाम नहीं मिला" : "No results found"}</p>
+              <p style={{ fontFamily: "'DM Sans', sans-serif", color: "rgba(255,255,255,0.3)", fontSize: 14, marginBottom: 24 }}>{isHindi ? "कृपया दूसरा गंतव्य चुनें" : "Try a different destination"}</p>
+              <button className="btn-gold" onClick={() => router.push("/search")}>{isHindi ? "सभी ठहराव देखें →" : "Browse all stays →"}</button>
             </div>
           )}
         </div>
