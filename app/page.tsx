@@ -506,13 +506,13 @@ export default function Home() {
       {/* ═══ DESTINATIONS ═══ */}
       <section id="destinations" style={{ paddingBottom: 100 }}>
         <div className="section-wrap">
-          <span className="section-label">Top Destinations</span>
+          <span className="section-label">{t(language, "top_destinations")}</span>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 40 }}>
             <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(32px, 4vw, 54px)", fontWeight: 300 }}>
-              Dream destinations{" "}
-              <em style={{ background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>await</em>
+              {t(language, "dream_destinations")}{" "}
+              <em style={{ background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>{t(language, "await")}</em>
             </h2>
-            <button className="btn-outline" style={{ fontSize: 11 }} onClick={() => router.push("/search")}>Explore All →</button>
+            <button className="btn-outline" style={{ fontSize: 11 }} onClick={() => router.push("/search")}>{t(language, "explore_all")}</button>
           </div>
           <div className="dest-grid">
             {[
@@ -539,13 +539,13 @@ export default function Home() {
       {/* ═══ MAP ═══ */}
       <section id="map" style={{ paddingBottom: 100 }}>
         <div className="section-wrap">
-          <span className="section-label">Map Explorer</span>
+          <span className="section-label">{t(language, "map_explorer")}</span>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 32, gap: 20, flexWrap: "wrap" }}>
             <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(32px, 4vw, 54px)", fontWeight: 300 }}>
-              Explore stays by{" "}
-              <em style={{ background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>location</em>
+              {t(language, "explore_stays_by")}{" "}
+              <em style={{ background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>{t(language, "location")}</em>
             </h2>
-            <button className="btn-outline" style={{ fontSize: 11 }} onClick={() => router.push("/search")}>Open Full Search →</button>
+            <button className="btn-outline" style={{ fontSize: 11 }} onClick={() => router.push("/search")}>{t(language, "open_full_search")}</button>
           </div>
           <p style={{ fontFamily: "'DM Sans', sans-serif", color: "rgba(255,255,255,0.45)", fontSize: 14, lineHeight: 1.7, marginBottom: 24, maxWidth: 760 }}>
             Browse your next destination directly on the map. Zoom in to compare neighborhoods and quickly jump to available stays.
@@ -568,10 +568,10 @@ export default function Home() {
         <div className="section-wrap">
           <div className="why-grid">
             <div>
-              <span className="section-label">Why Vilora's</span>
+              <span className="section-label">{t(language, "why_viloras")}</span>
               <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(32px, 4vw, 56px)", fontWeight: 300, lineHeight: 1.1, marginBottom: 28 }}>
-                Beyond ordinary<br />
-                <em style={{ background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>hospitality</em>
+                {t(language, "beyond_ordinary")}<br />
+                <em style={{ background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>{t(language, "hospitality")}</em>
               </h2>
               <p style={{ fontFamily: "'DM Sans', sans-serif", color: "rgba(255,255,255,0.4)", fontSize: 15, lineHeight: 1.85, marginBottom: 36 }}>
                 Every property on Vilora's is personally vetted by our luxury travel experts. We curate only the finest stays — so you travel with complete confidence.
@@ -621,10 +621,10 @@ export default function Home() {
             <div className="host-overlay" />
             <div className="host-content">
               <div style={{ maxWidth: 580 }}>
-                <span className="section-label">For Property Owners</span>
+                <span className="section-label">{t(language, "for_property_owners")}</span>
                 <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(32px, 4vw, 58px)", fontWeight: 300, lineHeight: 1.1, marginBottom: 18 }}>
-                  Turn your property into a<br />
-                  <em style={{ background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>luxury income stream</em>
+                  {t(language, "turn_property")}<br />
+                  <em style={{ background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>{t(language, "luxury_income_stream")}</em>
                 </h2>
                 <p style={{ fontFamily: "'DM Sans', sans-serif", color: "rgba(255,255,255,0.5)", fontSize: 15, lineHeight: 1.75 }}>
                   Join 50,000+ hosts earning premium rates on Vilora's. Our concierge team handles everything — you just enjoy the income.
@@ -634,7 +634,7 @@ export default function Home() {
                 <Link href="/host/create-listing">
                   <button className="btn-gold" style={{ fontSize: 13, padding: "16px 44px" }}>Start Hosting →</button>
                 </Link>
-                <button className="btn-outline" style={{ fontSize: 13 }} onClick={() => scrollTo("experiences")}>Learn More</button>
+                <button className="btn-outline" style={{ fontSize: 13 }} onClick={() => scrollTo("experiences")}>{t(language, "learn_more")}</button>
               </div>
             </div>
           </div>
