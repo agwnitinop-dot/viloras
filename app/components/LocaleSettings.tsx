@@ -44,6 +44,16 @@ export default function LocaleSettings() {
     window.dispatchEvent(new CustomEvent("viloras:locale-changed", { detail: { language, currency } }));
   }, [language, currency]);
 
+  useEffect(() => {
+    const openHandler = (event: Event) => {
+      const detail = (event as CustomEvent<{ tab?: "language" | "currency" }>).detail;
+      setTab(detail?.tab === "currency" ? "currency" : "language");
+      setOpen(true);
+    };
+    window.addEventListener("viloras:open-locale", openHandler as EventListener);
+    return () => window.removeEventListener("viloras:open-locale", openHandler as EventListener);
+  }, []);
+
   return (
     <>
       <button
