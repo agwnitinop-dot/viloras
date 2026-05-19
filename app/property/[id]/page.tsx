@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useUser, SignInButton } from "@clerk/nextjs";
 import { supabase } from "@/lib/supabase";
-import { convertFromUSD, formatMoney, readCurrencyPreference, readLanguagePreference, type CurrencyCode } from "@/lib/preferences";
+import { convertFromUSD, formatMoney, readCurrencyPreference, readLanguagePreference, subscribeToPreferenceChanges, type CurrencyCode } from "@/lib/preferences";
 
 declare global {
   interface Window { Razorpay: any; }
@@ -273,10 +273,13 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
   const totalDisplay = formatMoney(convertFromUSD(total, currency), currency);
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
+    const syncPreferences = () => {
       setCurrency(readCurrencyPreference());
       setLanguage(readLanguagePreference());
-    }
+    };
+    syncPreferences();
+    const unsubscribe = subscribeToPreferenceChanges(syncPreferences);
+    return unsubscribe;
   }, []);
 
   function handleReserveClick() {

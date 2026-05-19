@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useAuth, useUser, SignInButton, SignUpButton, UserButton } from "@clerk/nextjs";
-import { convertFromUSD, formatMoney, readCurrencyPreference, readLanguagePreference, type CurrencyCode } from "@/lib/preferences";
+import { convertFromUSD, formatMoney, readCurrencyPreference, readLanguagePreference, subscribeToPreferenceChanges, type CurrencyCode } from "@/lib/preferences";
 
 const categories = [
   { icon: "🏖️", label: "Beachfront", count: "2,847" },
@@ -78,8 +78,13 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    setCurrency(readCurrencyPreference());
-    setLanguage(readLanguagePreference());
+    const syncPreferences = () => {
+      setCurrency(readCurrencyPreference());
+      setLanguage(readLanguagePreference());
+    };
+    syncPreferences();
+    const unsubscribe = subscribeToPreferenceChanges(syncPreferences);
+    return unsubscribe;
   }, []);
 
   const toggleWishlist = (id: number) => {

@@ -4,7 +4,7 @@ import { useState, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
-import { convertFromUSD, formatMoney, readCurrencyPreference, readLanguagePreference, type CurrencyCode } from "@/lib/preferences";
+import { convertFromUSD, formatMoney, readCurrencyPreference, readLanguagePreference, subscribeToPreferenceChanges, type CurrencyCode } from "@/lib/preferences";
 
 type Property = {
   id: number;
@@ -59,8 +59,13 @@ function SearchContent() {
   }, [properties, location, minPrice, maxPrice, minRating, selectedTypes, sortBy, instantBook, superhost]);
 
   useEffect(() => {
-    setCurrency(readCurrencyPreference());
-    setLanguage(readLanguagePreference());
+    const syncPreferences = () => {
+      setCurrency(readCurrencyPreference());
+      setLanguage(readLanguagePreference());
+    };
+    syncPreferences();
+    const unsubscribe = subscribeToPreferenceChanges(syncPreferences);
+    return unsubscribe;
   }, []);
 
   const fetchProperties = async () => {

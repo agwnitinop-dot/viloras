@@ -11,13 +11,17 @@ function safeReadStorage(keys: string[]): string | null {
 
 export function readCurrencyPreference(): CurrencyCode {
   const raw = safeReadStorage(["preferredCurrency", "selectedCurrency", "currency"]);
-  const normalized = raw?.toUpperCase();
-  if (normalized === "INR" || normalized === "₹") return "INR";
+  const normalized = raw?.toLowerCase().trim() || "";
+  if (normalized.includes("inr") || normalized.includes("₹") || normalized.includes("rupee")) return "INR";
   return "USD";
 }
 
 export function readLanguagePreference(): string {
-  return safeReadStorage(["preferredLanguage", "selectedLanguage", "language"]) || "English";
+  const raw = safeReadStorage(["preferredLanguage", "selectedLanguage", "language"]) || "English";
+  const normalized = raw.toLowerCase();
+  if (normalized.includes("hindi") || normalized.includes("हिंदी")) return "Hindi";
+  if (normalized.includes("english")) return "English";
+  return raw;
 }
 
 export function formatMoney(amount: number, currency: CurrencyCode): string {
@@ -31,4 +35,21 @@ export function formatMoney(amount: number, currency: CurrencyCode): string {
 export function convertFromUSD(amount: number, currency: CurrencyCode): number {
   if (currency === "INR") return Math.round(amount * 83);
   return amount;
+}
+
+export function subscribeToPreferenceChanges(onChange: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const handleStorage = (event: StorageEvent) => {
+    if (!event.key || ["preferredCurrency", "selectedCurrency", "currency", "preferredLanguage", "selectedLanguage", "language"].includes(event.key)) {
+      onChange();
+    }
+  };
+  const handleFocus = () => onChange();
+
+  window.addEventListener("storage", handleStorage);
+  window.addEventListener("focus", handleFocus);
+  return () => {
+    window.removeEventListener("storage", handleStorage);
+    window.removeEventListener("focus", handleFocus);
+  };
 }
