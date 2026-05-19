@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useAuth, useUser, SignInButton, SignUpButton, UserButton } from "@clerk/nextjs";
+import { convertFromUSD, formatMoney, readCurrencyPreference, readLanguagePreference, subscribeToPreferenceChanges, t, type CurrencyCode, type LanguageCode } from "@/lib/preferences";
 
 const categories = [
   { icon: "🏖️", label: "Beachfront", count: "2,847" },
@@ -52,6 +53,10 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [heroIndex, setHeroIndex] = useState(0);
   const [scrolled, setScrolled] = useState(false);
+  const [currency, setCurrency] = useState<CurrencyCode>("USD");
+  const [language, setLanguage] = useState<LanguageCode>("English");
+  const [showPrefs, setShowPrefs] = useState(false);
+  const isHindi = language === "Hindi";
 
   useEffect(() => {
     async function fetchProperties() {
@@ -72,6 +77,16 @@ export default function Home() {
     const onScroll = () => setScrolled(window.scrollY > 60);
     window.addEventListener("scroll", onScroll);
     return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    const syncPreferences = () => {
+      setCurrency(readCurrencyPreference());
+      setLanguage(readLanguagePreference());
+    };
+    syncPreferences();
+    const unsubscribe = subscribeToPreferenceChanges(syncPreferences);
+    return unsubscribe;
   }, []);
 
   const toggleWishlist = (id: number) => {
@@ -98,6 +113,18 @@ export default function Home() {
     } else {
       scrollTo("properties");
     }
+  };
+
+  const updateLanguage = (next: LanguageCode) => {
+    setLanguage(next);
+    window.localStorage.setItem("preferredLanguage", next);
+    window.dispatchEvent(new Event("focus"));
+  };
+
+  const updateCurrency = (next: CurrencyCode) => {
+    setCurrency(next);
+    window.localStorage.setItem("preferredCurrency", next);
+    window.dispatchEvent(new Event("focus"));
   };
 
   return (
@@ -183,6 +210,8 @@ export default function Home() {
         .dest-country { font-family: 'DM Sans', sans-serif; font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: #c9a96e; margin-bottom: 5px; }
         .dest-city { font-family: 'Cormorant Garamond', serif; font-weight: 400; margin-bottom: 4px; }
         .dest-count { font-family: 'DM Sans', sans-serif; font-size: 11px; color: rgba(255,255,255,0.4); }
+        .map-shell { border: 1px solid rgba(201,169,110,0.18); border-radius: 24px; overflow: hidden; background: #0e0e0e; }
+        .map-frame { width: 100%; height: 460px; border: 0; filter: saturate(0.95) contrast(1.05); }
         .why-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 100px; align-items: center; }
         .feature-item { display: flex; align-items: flex-start; gap: 16px; padding: 20px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
         .feature-icon { width: 36px; height: 36px; border-radius: 50%; background: rgba(201,169,110,0.1); border: 1px solid rgba(201,169,110,0.2); display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; margin-top: 2px; }
@@ -198,6 +227,11 @@ export default function Home() {
         .footer-link:hover { color: #c9a96e; }
         .footer-bottom { max-width: 1440px; margin: 0 auto; border-top: 1px solid rgba(255,255,255,0.04); padding-top: 32px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
         .fade-up { animation: fadeUp 0.8s ease both; }
+        .prefs-fab { position: fixed; right: 22px; bottom: 22px; z-index: 320; width: 52px; height: 52px; border-radius: 50%; border: 1px solid rgba(201,169,110,0.35); background: rgba(8,8,8,0.88); color: #c9a96e; display: flex; align-items: center; justify-content: center; font-size: 20px; cursor: pointer; backdrop-filter: blur(10px); }
+        .prefs-card { position: fixed; right: 22px; bottom: 84px; z-index: 320; width: 280px; padding: 14px; border-radius: 14px; background: rgba(10,10,10,0.97); border: 1px solid rgba(201,169,110,0.22); box-shadow: 0 18px 46px rgba(0,0,0,0.55); }
+        .prefs-title { font-family: 'DM Sans', sans-serif; font-size: 11px; letter-spacing: 2px; color: #c9a96e; text-transform: uppercase; margin-bottom: 10px; }
+        .prefs-label { font-family: 'DM Sans', sans-serif; font-size: 11px; color: rgba(255,255,255,0.45); margin-bottom: 6px; display: block; }
+        .prefs-select { width: 100%; background: #121212; border: 1px solid rgba(255,255,255,0.12); color: #fff; border-radius: 10px; padding: 10px 12px; font-family: 'DM Sans', sans-serif; margin-bottom: 10px; }
         @keyframes fadeUp { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
         input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1) opacity(0.5); cursor: pointer; }
         input[type="date"]::-webkit-datetime-edit { color: rgba(255,255,255,0.5); }
@@ -225,21 +259,22 @@ export default function Home() {
           </div>
 
           <div className="nav-links">
-            <button className="nav-link" onClick={() => scrollTo("properties")}>Discover</button>
-            <button className="nav-link" onClick={() => scrollTo("experiences")}>Experiences</button>
-            <button className="nav-link" onClick={() => scrollTo("destinations")}>Destinations</button>
-            <button className="nav-link" onClick={() => router.push("/search")}>Search</button>
-            <Link href="/host/dashboard" className="nav-link" style={{ textDecoration: "none" }}>Become a Host</Link>
+            <button className="nav-link" onClick={() => scrollTo("properties")}>{t(language, "discover")}</button>
+            <button className="nav-link" onClick={() => scrollTo("experiences")}>{t(language, "experiences")}</button>
+            <button className="nav-link" onClick={() => scrollTo("destinations")}>{t(language, "destinations")}</button>
+            <button className="nav-link" onClick={() => scrollTo("map")}>{t(language, "map")}</button>
+            <button className="nav-link" onClick={() => router.push("/search")}>{t(language, "search")}</button>
+            <Link href="/host/dashboard" className="nav-link" style={{ textDecoration: "none" }}>{isHindi ? "मेज़बान बनें" : "Become a Host"}</Link>
           </div>
 
           <div className="nav-actions">
             {!isSignedIn ? (
               <>
                 <SignInButton mode="modal">
-                  <button className="btn-outline">Sign In</button>
+                  <button className="btn-outline">{t(language, "sign_in")}</button>
                 </SignInButton>
                 <SignUpButton mode="modal">
-                  <button className="btn-gold">Join Free</button>
+                  <button className="btn-gold">{t(language, "join_free")}</button>
                 </SignUpButton>
               </>
             ) : (
@@ -263,15 +298,15 @@ export default function Home() {
           </div>
         ))}
         <div className="hero-content">
-          <span className="section-label fade-up" style={{ animationDelay: "0.1s" }}>The World's Finest Stays</span>
+          <span className="section-label fade-up" style={{ animationDelay: "0.1s" }}>{isHindi ? "दुनिया के श्रेष्ठ ठहराव" : "The World's Finest Stays"}</span>
           <h1 className="fade-up" style={{ animationDelay: "0.3s", fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(52px, 8vw, 100px)", fontWeight: 300, lineHeight: 1.02, marginBottom: 20, maxWidth: 860, letterSpacing: "-2px" }}>
-            Where every stay<br />
+            {isHindi ? "हर ठहराव" : "Where every stay"}<br />
             <em style={{ fontStyle: "italic", background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
-              becomes legendary
+              {isHindi ? "बन जाए यादगार" : "becomes legendary"}
             </em>
           </h1>
           <p className="fade-up" style={{ animationDelay: "0.5s", fontFamily: "'DM Sans', sans-serif", color: "rgba(255,255,255,0.5)", fontSize: 16, marginBottom: 44, fontWeight: 300 }}>
-            Handpicked villas, penthouses & hideaways across 190+ countries
+            {isHindi ? "190+ देशों में चुने हुए विला, पेंटहाउस और खास ठहराव" : "Handpicked villas, penthouses & hideaways across 190+ countries"}
           </p>
 
           {/* ═══ SEARCH BAR ═══ */}
@@ -279,7 +314,7 @@ export default function Home() {
             <input
               className="search-input"
               type="text"
-              placeholder="Where do you want to go?"
+              placeholder={t(language, "where_to_go")}
               value={search}
               onChange={e => setSearch(e.target.value)}
               onKeyDown={e => e.key === "Enter" && handleSearch()}
@@ -305,9 +340,9 @@ export default function Home() {
               style={{ background: "transparent", border: "none", outline: "none", color: "rgba(255,255,255,0.5)", fontFamily: "'DM Sans', sans-serif", fontSize: 13, padding: "20px 16px", cursor: "pointer", width: 100, flexShrink: 0 }}
               onChange={e => setGuestsInput(e.target.value)}
             >
-              <option value="" style={{ background: "#111" }}>Guests</option>
+              <option value="" style={{ background: "#111" }}>{isHindi ? "मेहमान" : "Guests"}</option>
               {[1,2,3,4,5,6,7,8,9,10].map(n => (
-                <option key={n} value={n} style={{ background: "#111" }}>{n} guest{n > 1 ? "s" : ""}</option>
+                <option key={n} value={n} style={{ background: "#111" }}>{n} {isHindi ? "मेहमान" : `guest${n > 1 ? "s" : ""}`}</option>
               ))}
             </select>
             <button className="search-btn" onClick={handleSearch}>🔍</button>
@@ -334,6 +369,25 @@ export default function Home() {
           </span>
         </div>
       </section>
+
+      <button className="prefs-fab" onClick={() => setShowPrefs(s => !s)} aria-label="Open language and currency settings">⚙️</button>
+      {showPrefs && (
+        <div className="prefs-card">
+          <p className="prefs-title">Language & Currency</p>
+          <label className="prefs-label">Language</label>
+          <select className="prefs-select" value={language} onChange={e => updateLanguage(e.target.value as LanguageCode)}>
+            <option value="English">English</option>
+            <option value="Hindi">हिंदी</option>
+            <option value="Spanish">Español</option>
+            <option value="French">Français</option>
+          </select>
+          <label className="prefs-label">Currency</label>
+          <select className="prefs-select" value={currency} onChange={e => updateCurrency(e.target.value as CurrencyCode)}>
+            <option value="USD">USD ($)</option>
+            <option value="INR">INR (₹)</option>
+          </select>
+        </div>
+      )}
 
       {/* ═══ MARQUEE ═══ */}
       <div className="marquee-wrap">
@@ -368,7 +422,7 @@ export default function Home() {
       {/* ═══ CATEGORIES ═══ */}
       <section style={{ paddingBottom: 72 }}>
         <div className="section-wrap">
-          <span className="section-label">Browse by type</span>
+          <span className="section-label">{isHindi ? "प्रकार के अनुसार खोजें" : "Browse by type"}</span>
           <div className="cat-scroll">
             {categories.map(cat => (
               <button key={cat.label} className={`cat-pill ${activeCategory === cat.label ? "active" : ""}`} onClick={() => setActiveCategory(cat.label)}>
@@ -386,13 +440,13 @@ export default function Home() {
         <div className="section-wrap">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 44 }}>
             <div>
-              <span className="section-label">Featured Stays</span>
+              <span className="section-label">{t(language, "featured_stays")}</span>
               <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(32px, 4vw, 54px)", fontWeight: 300, lineHeight: 1.1 }}>
-                {search ? `Results for "${search}"` : `Exceptional ${activeCategory} Properties`}
+                {search ? (isHindi ? `"${search}" के लिए परिणाम` : `Results for "${search}"`) : (isHindi ? `${activeCategory} में शानदार ठहराव` : `Exceptional ${activeCategory} Properties`)}
               </h2>
             </div>
             <button className="btn-outline" style={{ fontSize: 11 }} onClick={() => router.push("/search")}>
-              View All →
+              {isHindi ? "सभी देखें →" : "View All →"}
             </button>
           </div>
 
@@ -423,13 +477,13 @@ export default function Home() {
                             <span>{p.rating}</span>
                           </div>
                         </div>
-                        <p className="prop-meta">{p.reviews} reviews · Entire villa</p>
+                        <p className="prop-meta">{p.reviews} {isHindi ? "समीक्षाएँ" : "reviews"} · {isHindi ? "पूरा विला" : "Entire villa"}</p>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
                           <div>
-                            <span className="prop-price">${p.price}</span>
-                            <span className="prop-price-label">/night</span>
+                            <span className="prop-price">{formatMoney(convertFromUSD(p.price, currency), currency)}</span>
+                            <span className="prop-price-label">{isHindi ? "/रात" : "/night"}</span>
                           </div>
-                          <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.18)" }}>est. ${p.price * 5} / 5 nights</span>
+                          <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.18)" }}>{isHindi ? "लगभग" : "est."} {formatMoney(convertFromUSD(p.price * 5, currency), currency)} / 5 {isHindi ? "रातें" : "nights"}</span>
                         </div>
                       </div>
                     </div>
@@ -441,9 +495,9 @@ export default function Home() {
 
           {!loading && filtered.length === 0 && (
             <div style={{ textAlign: "center", padding: "100px 20px" }}>
-              <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 36, marginBottom: 10 }}>No results found</p>
-              <p style={{ fontFamily: "'DM Sans', sans-serif", color: "rgba(255,255,255,0.3)", fontSize: 14, marginBottom: 24 }}>Try a different destination</p>
-              <button className="btn-gold" onClick={() => router.push("/search")}>Browse all stays →</button>
+              <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 36, marginBottom: 10 }}>{isHindi ? "कोई परिणाम नहीं मिला" : "No results found"}</p>
+              <p style={{ fontFamily: "'DM Sans', sans-serif", color: "rgba(255,255,255,0.3)", fontSize: 14, marginBottom: 24 }}>{isHindi ? "कृपया दूसरा गंतव्य चुनें" : "Try a different destination"}</p>
+              <button className="btn-gold" onClick={() => router.push("/search")}>{isHindi ? "सभी ठहराव देखें →" : "Browse all stays →"}</button>
             </div>
           )}
         </div>
@@ -452,13 +506,13 @@ export default function Home() {
       {/* ═══ DESTINATIONS ═══ */}
       <section id="destinations" style={{ paddingBottom: 100 }}>
         <div className="section-wrap">
-          <span className="section-label">Top Destinations</span>
+          <span className="section-label">{t(language, "top_destinations")}</span>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 40 }}>
             <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(32px, 4vw, 54px)", fontWeight: 300 }}>
-              Dream destinations{" "}
-              <em style={{ background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>await</em>
+              {t(language, "dream_destinations")}{" "}
+              <em style={{ background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>{t(language, "await")}</em>
             </h2>
-            <button className="btn-outline" style={{ fontSize: 11 }} onClick={() => router.push("/search")}>Explore All →</button>
+            <button className="btn-outline" style={{ fontSize: 11 }} onClick={() => router.push("/search")}>{t(language, "explore_all")}</button>
           </div>
           <div className="dest-grid">
             {[
@@ -482,15 +536,42 @@ export default function Home() {
         </div>
       </section>
 
+      {/* ═══ MAP ═══ */}
+      <section id="map" style={{ paddingBottom: 100 }}>
+        <div className="section-wrap">
+          <span className="section-label">{t(language, "map_explorer")}</span>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 32, gap: 20, flexWrap: "wrap" }}>
+            <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(32px, 4vw, 54px)", fontWeight: 300 }}>
+              {t(language, "explore_stays_by")}{" "}
+              <em style={{ background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>{t(language, "location")}</em>
+            </h2>
+            <button className="btn-outline" style={{ fontSize: 11 }} onClick={() => router.push("/search")}>{t(language, "open_full_search")}</button>
+          </div>
+          <p style={{ fontFamily: "'DM Sans', sans-serif", color: "rgba(255,255,255,0.45)", fontSize: 14, lineHeight: 1.7, marginBottom: 24, maxWidth: 760 }}>
+            Browse your next destination directly on the map. Zoom in to compare neighborhoods and quickly jump to available stays.
+          </p>
+          <div className="map-shell">
+            <iframe
+              title="Vilora's destination map"
+              loading="lazy"
+              allowFullScreen
+              referrerPolicy="no-referrer-when-downgrade"
+              className="map-frame"
+              src="https://maps.google.com/maps?q=luxury%20vacation%20rentals&t=&z=2&ie=UTF8&iwloc=&output=embed"
+            />
+          </div>
+        </div>
+      </section>
+
       {/* ═══ WHY VILORA'S ═══ */}
       <section id="experiences" style={{ background: "rgba(201,169,110,0.02)", borderTop: "1px solid rgba(201,169,110,0.07)", borderBottom: "1px solid rgba(201,169,110,0.07)", padding: "100px 0" }}>
         <div className="section-wrap">
           <div className="why-grid">
             <div>
-              <span className="section-label">Why Vilora's</span>
+              <span className="section-label">{t(language, "why_viloras")}</span>
               <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(32px, 4vw, 56px)", fontWeight: 300, lineHeight: 1.1, marginBottom: 28 }}>
-                Beyond ordinary<br />
-                <em style={{ background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>hospitality</em>
+                {t(language, "beyond_ordinary")}<br />
+                <em style={{ background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>{t(language, "hospitality")}</em>
               </h2>
               <p style={{ fontFamily: "'DM Sans', sans-serif", color: "rgba(255,255,255,0.4)", fontSize: 15, lineHeight: 1.85, marginBottom: 36 }}>
                 Every property on Vilora's is personally vetted by our luxury travel experts. We curate only the finest stays — so you travel with complete confidence.
@@ -540,10 +621,10 @@ export default function Home() {
             <div className="host-overlay" />
             <div className="host-content">
               <div style={{ maxWidth: 580 }}>
-                <span className="section-label">For Property Owners</span>
+                <span className="section-label">{t(language, "for_property_owners")}</span>
                 <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(32px, 4vw, 58px)", fontWeight: 300, lineHeight: 1.1, marginBottom: 18 }}>
-                  Turn your property into a<br />
-                  <em style={{ background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>luxury income stream</em>
+                  {t(language, "turn_property")}<br />
+                  <em style={{ background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>{t(language, "luxury_income_stream")}</em>
                 </h2>
                 <p style={{ fontFamily: "'DM Sans', sans-serif", color: "rgba(255,255,255,0.5)", fontSize: 15, lineHeight: 1.75 }}>
                   Join 50,000+ hosts earning premium rates on Vilora's. Our concierge team handles everything — you just enjoy the income.
@@ -553,7 +634,7 @@ export default function Home() {
                 <Link href="/host/create-listing">
                   <button className="btn-gold" style={{ fontSize: 13, padding: "16px 44px" }}>Start Hosting →</button>
                 </Link>
-                <button className="btn-outline" style={{ fontSize: 13 }} onClick={() => scrollTo("experiences")}>Learn More</button>
+                <button className="btn-outline" style={{ fontSize: 13 }} onClick={() => scrollTo("experiences")}>{t(language, "learn_more")}</button>
               </div>
             </div>
           </div>
@@ -594,7 +675,7 @@ export default function Home() {
             © 2026 Vilora's, Inc. All rights reserved.
           </p>
           <div style={{ display: "flex", gap: 28, flexWrap: "wrap" }}>
-            {["Privacy Policy", "Terms of Service", "Cookie Settings", "🌐 English", "₹ INR"].map(l => (
+            {["Privacy Policy", "Terms of Service", "Cookie Settings", `🌐 ${language}`, currency === "INR" ? "₹ INR" : "$ USD"].map(l => (
               <a key={l} href="#" style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.18)", textDecoration: "none" }}
                 onMouseEnter={e => e.currentTarget.style.color = "#c9a96e"}
                 onMouseLeave={e => e.currentTarget.style.color = "rgba(255,255,255,0.18)"}>{l}</a>
