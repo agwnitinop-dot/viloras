@@ -249,6 +249,7 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
   const [bookingError, setBookingError] = useState("");
   const [bookingSuccess, setBookingSuccess] = useState(false);
   const [paymentId, setPaymentId] = useState("");
+  const [mapMode, setMapMode] = useState<"roadmap" | "satellite">("roadmap");
 
   const today = new Date().toISOString().split("T")[0];
   const nights = checkIn && checkOut
@@ -258,6 +259,9 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
   const cleaningFee = 95;
   const serviceFee = Math.round(subtotal * 0.12);
   const total = subtotal + cleaningFee + serviceFee;
+  const mapQuery = encodeURIComponent(`${property.title}, ${property.location}`);
+  const embedMapUrl = `https://maps.google.com/maps?q=${mapQuery}&t=${mapMode === "satellite" ? "k" : "m"}&z=13&ie=UTF8&iwloc=&output=embed`;
+  const directionsUrl = `https://www.google.com/maps/search/?api=1&query=${mapQuery}`;
   const totalINR = Math.round(total * 83);
 
   function handleReserveClick() {
@@ -430,6 +434,12 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
         .host-card { background: #0d0d0d; border: 1px solid rgba(201,169,110,0.12); border-radius: 18px; padding: 22px; margin-top: 16px; display: flex; align-items: center; gap: 14px; }
         .trust-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
         .trust-item { background: rgba(201,169,110,0.04); border: 1px solid rgba(201,169,110,0.08); border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; gap: 8px; }
+        .map-frame-wrap { border: 1px solid rgba(201,169,110,0.18); border-radius: 18px; overflow: hidden; background: #0d0d0d; box-shadow: 0 24px 60px rgba(0,0,0,0.38); }
+        .map-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px; background: rgba(201,169,110,0.06); border-bottom: 1px solid rgba(201,169,110,0.12); flex-wrap: wrap; }
+        .map-toggle { background: transparent; border: 1px solid rgba(201,169,110,0.25); color: rgba(255,255,255,0.62); font-family: 'DM Sans', sans-serif; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; border-radius: 999px; padding: 8px 14px; cursor: pointer; transition: all 0.2s; }
+        .map-toggle.active { color: #080808; background: linear-gradient(135deg, #c9a96e, #a07840); border-color: transparent; }
+        .map-cta { text-decoration: none; border: 1px solid rgba(201,169,110,0.32); color: #c9a96e; font-family: 'DM Sans', sans-serif; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; border-radius: 999px; padding: 8px 14px; }
+        .map-embed { width: 100%; height: 320px; border: 0; display: block; }
         .error-box { background: rgba(220,50,50,0.08); border: 1px solid rgba(220,50,50,0.2); border-radius: 10px; padding: 12px 16px; margin-top: 12px; font-family: 'DM Sans', sans-serif; font-size: 13px; color: #e07070; line-height: 1.5; }
         .signin-box { background: rgba(201,169,110,0.06); border: 1px solid rgba(201,169,110,0.15); border-radius: 10px; padding: 14px 18px; margin-top: 12px; text-align: center; }
 
@@ -680,9 +690,24 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
           <div>
             <span className="section-label" style={{ display: "block", marginBottom: 8 }}>Where you'll be</span>
             <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.35)", marginBottom: 20 }}>{property.location}</p>
-            <div style={{ background: "rgba(201,169,110,0.04)", border: "1px solid rgba(201,169,110,0.1)", borderRadius: 18, height: 280, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10 }}>
-              <span style={{ fontSize: 36 }}>🗺️</span>
-              <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.2)", letterSpacing: 2, textTransform: "uppercase" }}>Map coming soon</p>
+            <div className="map-frame-wrap">
+              <div className="map-toolbar">
+                <div style={{ display: "flex", gap: 8 }}>
+                  <button className={`map-toggle ${mapMode === "roadmap" ? "active" : ""}`} onClick={() => setMapMode("roadmap")}>Roadmap</button>
+                  <button className={`map-toggle ${mapMode === "satellite" ? "active" : ""}`} onClick={() => setMapMode("satellite")}>Satellite</button>
+                </div>
+                <a className="map-cta" href={directionsUrl} target="_blank" rel="noreferrer">
+                  Open directions ↗
+                </a>
+              </div>
+              <iframe
+                title={`${property.title} location map`}
+                loading="lazy"
+                allowFullScreen
+                referrerPolicy="no-referrer-when-downgrade"
+                className="map-embed"
+                src={embedMapUrl}
+              />
             </div>
           </div>
         </div>
