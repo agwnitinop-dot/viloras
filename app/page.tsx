@@ -52,6 +52,10 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [heroIndex, setHeroIndex] = useState(0);
   const [scrolled, setScrolled] = useState(false);
+  const [showLocaleModal, setShowLocaleModal] = useState(false);
+  const [localeTab, setLocaleTab] = useState<"language" | "currency">("language");
+  const [selectedLanguage, setSelectedLanguage] = useState("English (India)");
+  const [selectedCurrency, setSelectedCurrency] = useState("INR - Indian Rupee");
 
   useEffect(() => {
     async function fetchProperties() {
@@ -201,6 +205,14 @@ export default function Home() {
         .footer-bottom { max-width: 1440px; margin: 0 auto; border-top: 1px solid rgba(255,255,255,0.04); padding-top: 32px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
         .fade-up { animation: fadeUp 0.8s ease both; }
         @keyframes fadeUp { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+        .locale-modal-overlay { position: fixed; inset: 0; z-index: 500; background: rgba(0,0,0,0.62); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 24px; }
+        .locale-modal { width: min(1060px, 100%); max-height: 90vh; overflow: auto; border-radius: 26px; background: #f8f8f8; color: #222; padding: 28px 30px; }
+        .locale-tabs { display: flex; gap: 30px; border-bottom: 1px solid rgba(0,0,0,0.12); margin-bottom: 24px; }
+        .locale-tab { background: transparent; border: none; border-bottom: 3px solid transparent; padding: 8px 0 14px; font-family: 'DM Sans', sans-serif; font-size: 18px; color: rgba(0,0,0,0.6); cursor: pointer; }
+        .locale-tab.active { border-bottom-color: #111; color: #111; font-weight: 600; }
+        .locale-grid { display: grid; grid-template-columns: repeat(4, minmax(140px, 1fr)); gap: 12px; }
+        .locale-option { text-align: left; background: #fff; border: 1px solid rgba(0,0,0,0.15); border-radius: 12px; padding: 14px 14px; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+        .locale-option.active { border-color: #111; box-shadow: 0 0 0 2px rgba(0,0,0,0.05); }
         input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1) opacity(0.5); cursor: pointer; }
         input[type="date"]::-webkit-datetime-edit { color: rgba(255,255,255,0.5); }
         @media (max-width: 900px) {
@@ -624,14 +636,58 @@ export default function Home() {
             © 2026 Vilora's, Inc. All rights reserved.
           </p>
           <div style={{ display: "flex", gap: 28, flexWrap: "wrap" }}>
-            {["Privacy Policy", "Terms of Service", "Cookie Settings", "🌐 English", "₹ INR"].map(l => (
+            {["Privacy Policy", "Terms of Service", "Cookie Settings", `🌐 ${selectedLanguage.split(" (")[0]}`, `💱 ${selectedCurrency.split(" - ")[0]}`].map(l => (
               <a key={l} href="#" style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.18)", textDecoration: "none" }}
+                onClick={e => {
+                  if (l.startsWith("🌐") || l.startsWith("💱")) {
+                    e.preventDefault();
+                    setLocaleTab(l.startsWith("🌐") ? "language" : "currency");
+                    setShowLocaleModal(true);
+                  }
+                }}
                 onMouseEnter={e => e.currentTarget.style.color = "#c9a96e"}
                 onMouseLeave={e => e.currentTarget.style.color = "rgba(255,255,255,0.18)"}>{l}</a>
             ))}
           </div>
         </div>
       </footer>
+
+      {showLocaleModal && (
+        <div className="locale-modal-overlay" onClick={e => e.currentTarget === e.target && setShowLocaleModal(false)}>
+          <div className="locale-modal">
+            <button onClick={() => setShowLocaleModal(false)} style={{ border: "none", background: "transparent", fontSize: 28, cursor: "pointer", marginBottom: 12 }}>×</button>
+            <div className="locale-tabs">
+              <button className={`locale-tab ${localeTab === "language" ? "active" : ""}`} onClick={() => setLocaleTab("language")}>Language and region</button>
+              <button className={`locale-tab ${localeTab === "currency" ? "active" : ""}`} onClick={() => setLocaleTab("currency")}>Currency</button>
+            </div>
+            {localeTab === "language" ? (
+              <div>
+                <h3 style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 34, marginBottom: 24 }}>Choose a language and region</h3>
+                <div className="locale-grid">
+                  {["English (India)", "English (United States)", "हिन्दी (भारत)", "मराठी (भारत)", "ಕನ್ನಡ (ಭಾರತ)", "Deutsch (Deutschland)", "Français (France)", "Español (España)"].map(item => (
+                    <button key={item} className={`locale-option ${selectedLanguage === item ? "active" : ""}`} onClick={() => setSelectedLanguage(item)}>
+                      <div style={{ fontSize: 22, marginBottom: 4 }}>{item.split(" (")[0]}</div>
+                      <div style={{ fontSize: 14, opacity: 0.6 }}>{item.includes("(") ? item.split("(")[1].replace(")", "") : ""}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div>
+                <h3 style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 34, marginBottom: 24 }}>Choose a currency</h3>
+                <div className="locale-grid">
+                  {["INR - Indian Rupee", "USD - US Dollar", "EUR - Euro", "GBP - Pound Sterling", "AED - UAE Dirham", "JPY - Japanese Yen", "CAD - Canadian Dollar", "AUD - Australian Dollar"].map(item => (
+                    <button key={item} className={`locale-option ${selectedCurrency === item ? "active" : ""}`} onClick={() => setSelectedCurrency(item)}>
+                      <div style={{ fontSize: 20, marginBottom: 4 }}>{item.split(" - ")[0]}</div>
+                      <div style={{ fontSize: 14, opacity: 0.6 }}>{item.split(" - ")[1]}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </main>
   );
 }
