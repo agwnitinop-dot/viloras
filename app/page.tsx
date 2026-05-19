@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useAuth, useUser, SignInButton, SignUpButton, UserButton } from "@clerk/nextjs";
 
@@ -39,8 +40,12 @@ type Property = {
 export default function Home() {
   const { isSignedIn } = useAuth();
   const { user } = useUser();
+  const router = useRouter();
 
   const [search, setSearch] = useState("");
+  const [checkIn, setCheckIn] = useState("");
+  const [checkOut, setCheckOut] = useState("");
+  const [guestsInput, setGuestsInput] = useState("Guests");
   const [activeCategory, setActiveCategory] = useState("Beachfront");
   const [wishlist, setWishlist] = useState<number[]>([]);
   const [properties, setProperties] = useState<Property[]>([]);
@@ -82,6 +87,19 @@ export default function Home() {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
   }
 
+  const handleSearch = () => {
+    const params = new URLSearchParams();
+    if (search.trim()) params.set("location", search);
+    if (checkIn) params.set("checkIn", checkIn);
+    if (checkOut) params.set("checkOut", checkOut);
+    const query = params.toString();
+    if (query) {
+      router.push(`/search?${query}`);
+    } else {
+      scrollTo("properties");
+    }
+  };
+
   return (
     <main style={{ fontFamily: "'Cormorant Garamond', serif", background: "#080808", minHeight: "100vh", color: "#fff", overflowX: "hidden" }}>
       <style>{`
@@ -110,11 +128,12 @@ export default function Home() {
         .hero-img { width: 100%; height: 100%; object-fit: cover; }
         .hero-overlay { position: absolute; inset: 0; background: linear-gradient(160deg, rgba(8,8,8,0.3) 0%, rgba(8,8,8,0.85) 100%); }
         .hero-content { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 24px; }
-        .search-wrap { background: rgba(255,255,255,0.05); border: 1px solid rgba(201,169,110,0.2); border-radius: 60px; backdrop-filter: blur(20px); display: flex; align-items: center; width: 100%; max-width: 700px; transition: all 0.3s; }
-        .search-wrap:hover { background: rgba(255,255,255,0.08); border-color: rgba(201,169,110,0.4); }
+        .search-wrap { background: rgba(255,255,255,0.05); border: 1px solid rgba(201,169,110,0.2); border-radius: 60px; backdrop-filter: blur(20px); display: flex; align-items: center; width: 100%; max-width: 720px; transition: all 0.3s; }
+        .search-wrap:focus-within { background: rgba(255,255,255,0.08); border-color: rgba(201,169,110,0.5); box-shadow: 0 0 0 4px rgba(201,169,110,0.08); }
         .search-input { background: transparent; border: none; outline: none; color: #fff; font-family: 'DM Sans', sans-serif; font-size: 14px; padding: 20px 28px; flex: 1; min-width: 0; }
         .search-input::placeholder { color: rgba(255,255,255,0.35); }
         .search-sep { width: 1px; height: 24px; background: rgba(201,169,110,0.2); flex-shrink: 0; }
+        .search-date { background: transparent; border: none; outline: none; color: rgba(255,255,255,0.6); font-family: 'DM Sans', sans-serif; font-size: 13px; padding: 20px 16px; width: 138px; cursor: pointer; flex-shrink: 0; colorScheme: dark; }
         .search-btn { background: linear-gradient(135deg, #c9a96e, #a07840); border: none; border-radius: 50%; width: 50px; height: 50px; margin: 7px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; transition: transform 0.2s, box-shadow 0.2s; }
         .search-btn:hover { transform: scale(1.05); box-shadow: 0 4px 16px rgba(201,169,110,0.5); }
         .hero-dots { display: flex; gap: 10px; align-items: center; margin-top: 32px; }
@@ -128,7 +147,7 @@ export default function Home() {
         .section-wrap { max-width: 1440px; margin: 0 auto; padding: 0 56px; }
         .section-label { font-family: 'DM Sans', sans-serif; font-size: 10px; letter-spacing: 5px; text-transform: uppercase; color: #c9a96e; margin-bottom: 14px; display: block; }
         .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: rgba(201,169,110,0.1); border: 1px solid rgba(201,169,110,0.1); border-radius: 20px; overflow: hidden; }
-        .stat-box { background: #0d0d0d; padding: 36px 28px; text-align: center; transition: background 0.3s; }
+        .stat-box { background: #0d0d0d; padding: 36px 28px; text-align: center; transition: background 0.3s; cursor: default; }
         .stat-box:hover { background: rgba(201,169,110,0.05); }
         .stat-num { font-family: 'Cormorant Garamond', serif; font-size: 48px; font-weight: 500; background: linear-gradient(135deg, #c9a96e, #f0d898); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; line-height: 1; margin-bottom: 8px; }
         .stat-label { font-family: 'DM Sans', sans-serif; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: rgba(255,255,255,0.3); }
@@ -139,7 +158,7 @@ export default function Home() {
         .cat-pill:hover { border-color: rgba(201,169,110,0.3); color: rgba(255,255,255,0.7); }
         .grid-4 { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px; }
         .prop-card { border-radius: 20px; overflow: hidden; background: #0f0f0f; border: 1px solid rgba(255,255,255,0.05); transition: all 0.45s cubic-bezier(0.25, 0.46, 0.45, 0.94); cursor: pointer; }
-        .prop-card:hover { transform: translateY(-10px); border-color: rgba(201,169,110,0.25); box-shadow: 0 40px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(201,169,110,0.08); }
+        .prop-card:hover { transform: translateY(-10px); border-color: rgba(201,169,110,0.25); box-shadow: 0 40px 80px rgba(0,0,0,0.6); }
         .prop-img-wrap { position: relative; overflow: hidden; height: 260px; }
         .prop-img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94); display: block; }
         .prop-card:hover .prop-img { transform: scale(1.1); }
@@ -180,8 +199,8 @@ export default function Home() {
         .footer-bottom { max-width: 1440px; margin: 0 auto; border-top: 1px solid rgba(255,255,255,0.04); padding-top: 32px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
         .fade-up { animation: fadeUp 0.8s ease both; }
         @keyframes fadeUp { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
-        input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1) opacity(0.6); cursor: pointer; width: 18px; height: 18px; }
-        input[type="date"]::-webkit-datetime-edit-fields-wrapper { color: rgba(255,255,255,0.7); }
+        input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1) opacity(0.5); cursor: pointer; }
+        input[type="date"]::-webkit-datetime-edit { color: rgba(255,255,255,0.5); }
         @media (max-width: 900px) {
           .nav-links { display: none; }
           .grid-4 { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
@@ -191,10 +210,11 @@ export default function Home() {
           .stats-grid { grid-template-columns: 1fr 1fr; }
           .section-wrap { padding: 0 24px; }
           .nav-wrap { padding: 0 24px; }
+          .search-date { display: none; }
         }
       `}</style>
 
-      {/* NAVBAR */}
+      {/* ═══ NAVBAR ═══ */}
       <nav className={`nav-wrap ${scrolled ? "scrolled" : ""}`}>
         <div className="nav-inner">
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -208,6 +228,7 @@ export default function Home() {
             <button className="nav-link" onClick={() => scrollTo("properties")}>Discover</button>
             <button className="nav-link" onClick={() => scrollTo("experiences")}>Experiences</button>
             <button className="nav-link" onClick={() => scrollTo("destinations")}>Destinations</button>
+            <button className="nav-link" onClick={() => router.push("/search")}>Search</button>
             <Link href="/host/dashboard" className="nav-link" style={{ textDecoration: "none" }}>Become a Host</Link>
           </div>
 
@@ -222,18 +243,18 @@ export default function Home() {
                 </SignUpButton>
               </>
             ) : (
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <Link href="/dashboard" style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.5)", textDecoration: "none" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+                <Link href="/dashboard" style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.5)", textDecoration: "none", letterSpacing: "0.5px" }}>
                   {user?.firstName}
                 </Link>
-                <UserButton appearance={{ variables: { colorPrimary: "#D4AF37" } }} />
+                <UserButton appearance={{ variables: { colorPrimary: "#c9a96e" } }} />
               </div>
             )}
           </div>
         </div>
       </nav>
 
-      {/* HERO */}
+      {/* ═══ HERO ═══ */}
       <section className="hero">
         {heroSlides.map((slide, i) => (
           <div key={i} className={`hero-slide ${i === heroIndex ? "active" : "inactive"}`}>
@@ -245,49 +266,86 @@ export default function Home() {
           <span className="section-label fade-up" style={{ animationDelay: "0.1s" }}>The World's Finest Stays</span>
           <h1 className="fade-up" style={{ animationDelay: "0.3s", fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(52px, 8vw, 100px)", fontWeight: 300, lineHeight: 1.02, marginBottom: 20, maxWidth: 860, letterSpacing: "-2px" }}>
             Where every stay<br />
-            <em style={{ fontStyle: "italic", background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>becomes legendary</em>
+            <em style={{ fontStyle: "italic", background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
+              becomes legendary
+            </em>
           </h1>
           <p className="fade-up" style={{ animationDelay: "0.5s", fontFamily: "'DM Sans', sans-serif", color: "rgba(255,255,255,0.5)", fontSize: 16, marginBottom: 44, fontWeight: 300 }}>
             Handpicked villas, penthouses & hideaways across 190+ countries
           </p>
+
+          {/* ═══ SEARCH BAR ═══ */}
           <div className="fade-up search-wrap" style={{ animationDelay: "0.7s" }}>
-            <input className="search-input" type="text" placeholder="Where do you want to go?" value={search} onChange={e => setSearch(e.target.value)} />
-            <div className="search-sep" />
             <input
               className="search-input"
-              type="date"
-              style={{ width: 148, colorScheme: "dark" }}
-              onClick={e => (e.target as HTMLInputElement).showPicker?.()}
+              type="text"
+              placeholder="Where do you want to go?"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              onKeyDown={e => e.key === "Enter" && handleSearch()}
             />
             <div className="search-sep" />
-            <input className="search-input" type="text" placeholder="Guests" style={{ width: 90 }} />
-            <button className="search-btn" onClick={() => scrollTo("properties")}>🔍</button>
+            <input
+              className="search-date"
+              type="date"
+              value={checkIn}
+              onChange={e => setCheckIn(e.target.value)}
+              style={{ colorScheme: "dark" }}
+            />
+            <div className="search-sep" />
+            <input
+              className="search-date"
+              type="date"
+              value={checkOut}
+              onChange={e => setCheckOut(e.target.value)}
+              style={{ colorScheme: "dark" }}
+            />
+            <div className="search-sep" />
+            <select
+              style={{ background: "transparent", border: "none", outline: "none", color: "rgba(255,255,255,0.5)", fontFamily: "'DM Sans', sans-serif", fontSize: 13, padding: "20px 16px", cursor: "pointer", width: 100, flexShrink: 0 }}
+              onChange={e => setGuestsInput(e.target.value)}
+            >
+              <option value="" style={{ background: "#111" }}>Guests</option>
+              {[1,2,3,4,5,6,7,8,9,10].map(n => (
+                <option key={n} value={n} style={{ background: "#111" }}>{n} guest{n > 1 ? "s" : ""}</option>
+              ))}
+            </select>
+            <button className="search-btn" onClick={handleSearch}>🔍</button>
           </div>
+
+          {/* Hero dots */}
           <div className="hero-dots fade-up" style={{ animationDelay: "0.9s" }}>
             {heroSlides.map((slide, i) => (
               <button key={i} className="hero-dot" onClick={() => setHeroIndex(i)} style={{ opacity: i === heroIndex ? 1 : 0.35 }}>
                 <div className="hero-dot-bar" style={{ width: i === heroIndex ? 32 : 8, background: i === heroIndex ? "#c9a96e" : "#fff" }} />
-                {i === heroIndex && <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 10, color: "#c9a96e", letterSpacing: 2, textTransform: "uppercase" }}>{slide.tag}</span>}
+                {i === heroIndex && (
+                  <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 10, color: "#c9a96e", letterSpacing: 2, textTransform: "uppercase" }}>{slide.tag}</span>
+                )}
               </button>
             ))}
           </div>
         </div>
+
+        {/* Location indicator */}
         <div style={{ position: "absolute", bottom: 36, right: 56, display: "flex", alignItems: "center", gap: 8 }}>
           <div style={{ width: 6, height: 6, borderRadius: "50%", background: "#c9a96e" }} />
-          <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, letterSpacing: 2, color: "rgba(255,255,255,0.4)", textTransform: "uppercase" }}>{heroSlides[heroIndex].location}</span>
+          <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, letterSpacing: 2, color: "rgba(255,255,255,0.4)", textTransform: "uppercase" }}>
+            {heroSlides[heroIndex].location}
+          </span>
         </div>
       </section>
 
-      {/* MARQUEE */}
+      {/* ═══ MARQUEE ═══ */}
       <div className="marquee-wrap">
         <div className="marquee-inner">
-          {["🏖️ Maldives Villas", "⛰️ Swiss Chalets", "🌴 Bali Retreats", "🛕 Santorini Suites", "🌊 Amalfi Coast", "🎿 Aspen Lodges", "🏯 Kyoto Ryokans", "🦁 Safari Glamping", "🏖️ Maldives Villas", "⛰️ Swiss Chalets", "🌴 Bali Retreats", "🛕 Santorini Suites", "🌊 Amalfi Coast", "🎿 Aspen Lodges", "🏯 Kyoto Ryokans", "🦁 Safari Glamping"].map((item, i) => (
+          {["🏖️ Maldives Villas", "⛰️ Swiss Chalets", "🌴 Bali Retreats", "🛕 Santorini Suites", "🌊 Amalfi Coast", "🎿 Aspen Lodges", "🏯 Kyoto Ryokans", "🦁 Safari Glamping",
+            "🏖️ Maldives Villas", "⛰️ Swiss Chalets", "🌴 Bali Retreats", "🛕 Santorini Suites", "🌊 Amalfi Coast", "🎿 Aspen Lodges", "🏯 Kyoto Ryokans", "🦁 Safari Glamping"].map((item, i) => (
             <span key={i} className="marquee-item">{item} <span className="marquee-dot">◆</span></span>
           ))}
         </div>
       </div>
 
-      {/* STATS */}
+      {/* ═══ STATS ═══ */}
       <section style={{ padding: "80px 0" }}>
         <div className="section-wrap">
           <div className="stats-grid">
@@ -307,7 +365,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* CATEGORIES */}
+      {/* ═══ CATEGORIES ═══ */}
       <section style={{ paddingBottom: 72 }}>
         <div className="section-wrap">
           <span className="section-label">Browse by type</span>
@@ -323,7 +381,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* PROPERTIES */}
+      {/* ═══ PROPERTIES ═══ */}
       <section id="properties" style={{ paddingBottom: 100 }}>
         <div className="section-wrap">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 44 }}>
@@ -333,11 +391,15 @@ export default function Home() {
                 {search ? `Results for "${search}"` : `Exceptional ${activeCategory} Properties`}
               </h2>
             </div>
-            <button className="btn-outline" style={{ fontSize: 11 }}>View All →</button>
+            <button className="btn-outline" style={{ fontSize: 11 }} onClick={() => router.push("/search")}>
+              View All →
+            </button>
           </div>
+
           {loading && (
             <div className="grid-4">{[1,2,3,4,5,6,7,8].map(i => <div key={i} className="skeleton" />)}</div>
           )}
+
           {!loading && (
             <div className="grid-4">
               {filtered.map((p, i) => (
@@ -376,24 +438,27 @@ export default function Home() {
               ))}
             </div>
           )}
+
           {!loading && filtered.length === 0 && (
             <div style={{ textAlign: "center", padding: "100px 20px" }}>
               <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 36, marginBottom: 10 }}>No results found</p>
-              <p style={{ fontFamily: "'DM Sans', sans-serif", color: "rgba(255,255,255,0.3)", fontSize: 14 }}>Try a different destination</p>
+              <p style={{ fontFamily: "'DM Sans', sans-serif", color: "rgba(255,255,255,0.3)", fontSize: 14, marginBottom: 24 }}>Try a different destination</p>
+              <button className="btn-gold" onClick={() => router.push("/search")}>Browse all stays →</button>
             </div>
           )}
         </div>
       </section>
 
-      {/* DESTINATIONS */}
+      {/* ═══ DESTINATIONS ═══ */}
       <section id="destinations" style={{ paddingBottom: 100 }}>
         <div className="section-wrap">
           <span className="section-label">Top Destinations</span>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 40 }}>
             <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(32px, 4vw, 54px)", fontWeight: 300 }}>
-              Dream destinations <em style={{ background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>await</em>
+              Dream destinations{" "}
+              <em style={{ background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>await</em>
             </h2>
-            <button className="btn-outline" style={{ fontSize: 11 }}>Explore All →</button>
+            <button className="btn-outline" style={{ fontSize: 11 }} onClick={() => router.push("/search")}>Explore All →</button>
           </div>
           <div className="dest-grid">
             {[
@@ -402,8 +467,9 @@ export default function Home() {
               { city: "Bali", country: "Indonesia", img: "https://images.unsplash.com/photo-1537953773345-d172ccf13cf1?w=600&q=80", span: false, props: "312 stays" },
               { city: "Amalfi", country: "Italy", img: "https://images.unsplash.com/photo-1533587851505-d119e13fa0d7?w=600&q=80", span: false, props: "89 stays" },
               { city: "Kyoto", country: "Japan", img: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=600&q=80", span: false, props: "167 stays" },
-            ].map((d) => (
-              <div key={d.city} className="dest-card" style={{ gridRow: d.span ? "1 / 3" : "auto" }}>
+            ].map(d => (
+              <div key={d.city} className="dest-card" style={{ gridRow: d.span ? "1 / 3" : "auto" }}
+                onClick={() => router.push(`/search?location=${d.city}`)}>
                 <img src={d.img} alt={d.city} />
                 <div className="dest-overlay">
                   <p className="dest-country">{d.country}</p>
@@ -416,7 +482,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* EXPERIENCES / WHY VILORA'S */}
+      {/* ═══ WHY VILORA'S ═══ */}
       <section id="experiences" style={{ background: "rgba(201,169,110,0.02)", borderTop: "1px solid rgba(201,169,110,0.07)", borderBottom: "1px solid rgba(201,169,110,0.07)", padding: "100px 0" }}>
         <div className="section-wrap">
           <div className="why-grid">
@@ -450,7 +516,9 @@ export default function Home() {
               </div>
               <div className="review-float">
                 <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 9, letterSpacing: 2, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", marginBottom: 10 }}>Guest Review</p>
-                <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 17, lineHeight: 1.6, color: "rgba(255,255,255,0.8)", marginBottom: 14, fontStyle: "italic" }}>"The most incredible villa I've ever stayed in. Vilora's is pure magic."</p>
+                <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 17, lineHeight: 1.6, color: "rgba(255,255,255,0.8)", marginBottom: 14, fontStyle: "italic" }}>
+                  "The most incredible villa I've ever stayed in. Vilora's is pure magic."
+                </p>
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   <div style={{ width: 34, height: 34, borderRadius: "50%", background: "linear-gradient(135deg, #c9a96e, #a07840)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'DM Sans', sans-serif", fontSize: 14, fontWeight: 600, color: "#080808" }}>J</div>
                   <div>
@@ -464,7 +532,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* HOST BANNER */}
+      {/* ═══ HOST BANNER ═══ */}
       <section style={{ padding: "100px 0" }}>
         <div className="section-wrap">
           <div className="host-banner">
@@ -482,7 +550,7 @@ export default function Home() {
                 </p>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                <Link href="/host/dashboard">
+                <Link href="/host/create-listing">
                   <button className="btn-gold" style={{ fontSize: 13, padding: "16px 44px" }}>Start Hosting →</button>
                 </Link>
                 <button className="btn-outline" style={{ fontSize: 13 }} onClick={() => scrollTo("experiences")}>Learn More</button>
@@ -492,7 +560,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* FOOTER */}
+      {/* ═══ FOOTER ═══ */}
       <footer className="footer">
         <div className="footer-grid">
           <div>
@@ -505,7 +573,9 @@ export default function Home() {
             <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.25)", lineHeight: 1.85, maxWidth: 260, marginBottom: 24 }}>
               The world's most curated collection of luxury stays, villas, and unforgettable experiences.
             </p>
-            <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 13, color: "rgba(201,169,110,0.6)", fontStyle: "italic" }}>"The World's Finest Stays"</p>
+            <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 13, color: "rgba(201,169,110,0.6)", fontStyle: "italic" }}>
+              "The World's Finest Stays"
+            </p>
           </div>
           {[
             { title: "Discover", links: ["Luxury Villas", "Beachfront Stays", "Mountain Retreats", "City Penthouses", "Unique Stays"] },
@@ -520,7 +590,9 @@ export default function Home() {
           ))}
         </div>
         <div className="footer-bottom">
-          <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.18)" }}>© 2026 Vilora's, Inc. All rights reserved.</p>
+          <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.18)" }}>
+            © 2026 Vilora's, Inc. All rights reserved.
+          </p>
           <div style={{ display: "flex", gap: 28, flexWrap: "wrap" }}>
             {["Privacy Policy", "Terms of Service", "Cookie Settings", "🌐 English", "₹ INR"].map(l => (
               <a key={l} href="#" style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.18)", textDecoration: "none" }}
