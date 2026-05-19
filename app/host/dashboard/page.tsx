@@ -268,7 +268,19 @@ export default function HostDashboard() {
             <span className="brand-name">Vilora's</span>
           </Link>
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "#c9a96e", letterSpacing: 1, textTransform: "uppercase" }}>Host Dashboard</span>
+            <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+  <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "#c9a96e", letterSpacing: 1, textTransform: "uppercase" }}>Host Dashboard</span>
+  <Link href="/reviews" style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.4)", textDecoration: "none", transition: "color 0.2s" }}
+    onMouseEnter={e => e.currentTarget.style.color = "#c9a96e"}
+    onMouseLeave={e => e.currentTarget.style.color = "rgba(255,255,255,0.4)"}>
+    ⭐ Reviews
+  </Link>
+  <Link href="/dashboard" style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.4)", textDecoration: "none", transition: "color 0.2s" }}
+    onMouseEnter={e => e.currentTarget.style.color = "#c9a96e"}
+    onMouseLeave={e => e.currentTarget.style.color = "rgba(255,255,255,0.4)"}>
+    Guest Dashboard
+  </Link>
+</div>
             <UserButton />
           </div>
         </div>
