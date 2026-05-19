@@ -4,6 +4,7 @@ import { useState, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import { convertFromUSD, formatMoney, readCurrencyPreference, readLanguagePreference, type CurrencyCode } from "@/lib/preferences";
 
 type Property = {
   id: number;
@@ -45,6 +46,9 @@ function SearchContent() {
   const [sortBy, setSortBy] = useState("recommended");
   const [instantBook, setInstantBook] = useState(false);
   const [superhost, setSuperhost] = useState(false);
+  const [currency, setCurrency] = useState<CurrencyCode>("USD");
+  const [language, setLanguage] = useState("English");
+  const isHindi = language.toLowerCase().includes("hindi");
 
   useEffect(() => {
     fetchProperties();
@@ -53,6 +57,11 @@ function SearchContent() {
   useEffect(() => {
     applyFilters();
   }, [properties, location, minPrice, maxPrice, minRating, selectedTypes, sortBy, instantBook, superhost]);
+
+  useEffect(() => {
+    setCurrency(readCurrencyPreference());
+    setLanguage(readLanguagePreference());
+  }, []);
 
   const fetchProperties = async () => {
     setLoading(true);
@@ -487,10 +496,10 @@ function SearchContent() {
                         <span>{p.rating}</span>
                       </div>
                     </div>
-                    <p className="prop-meta">{p.reviews} reviews · Entire villa</p>
+                    <p className="prop-meta">{p.reviews} {isHindi ? "समीक्षाएँ" : "reviews"} · {isHindi ? "पूरा विला" : "Entire villa"}</p>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-                      <span className="prop-price gold">${p.price}<span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.3)", WebkitTextFillColor: "rgba(255,255,255,0.3)" }}>/night</span></span>
-                      <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.2)" }}>est. ${p.price * 5}/5 nights</span>
+                      <span className="prop-price gold">{formatMoney(convertFromUSD(p.price, currency), currency)}<span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.3)", WebkitTextFillColor: "rgba(255,255,255,0.3)" }}>{isHindi ? "/रात" : "/night"}</span></span>
+                      <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.2)" }}>{isHindi ? "लगभग" : "est."} {formatMoney(convertFromUSD(p.price * 5, currency), currency)}/5 {isHindi ? "रातें" : "nights"}</span>
                     </div>
                   </div>
                 </div>
@@ -519,14 +528,14 @@ function SearchContent() {
                     </div>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                       <div>
-                        <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, fontWeight: 500, background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>${p.price}</span>
-                        <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.3)" }}> /night</span>
+                        <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, fontWeight: 500, background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>{formatMoney(convertFromUSD(p.price, currency), currency)}</span>
+                        <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.3)" }}> {isHindi ? "/रात" : "/night"}</span>
                       </div>
                       <div style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: "'DM Sans', sans-serif", fontSize: 13 }}>
                         <span style={{ color: "#c9a96e" }}>★</span>
                         <span style={{ color: "rgba(255,255,255,0.6)" }}>{p.rating}</span>
                         <span style={{ color: "rgba(255,255,255,0.25)" }}>·</span>
-                        <span style={{ color: "rgba(255,255,255,0.35)" }}>{p.reviews} reviews</span>
+                        <span style={{ color: "rgba(255,255,255,0.35)" }}>{p.reviews} {isHindi ? "समीक्षाएँ" : "reviews"}</span>
                       </div>
                     </div>
                   </div>
