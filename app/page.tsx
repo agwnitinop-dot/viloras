@@ -55,6 +55,7 @@ export default function Home() {
   const [scrolled, setScrolled] = useState(false);
   const [currency, setCurrency] = useState<CurrencyCode>("USD");
   const [language, setLanguage] = useState<LanguageCode>("English");
+  const [showPrefs, setShowPrefs] = useState(false);
 
   useEffect(() => {
     async function fetchProperties() {
@@ -111,6 +112,18 @@ export default function Home() {
     } else {
       scrollTo("properties");
     }
+  };
+
+  const updateLanguage = (next: LanguageCode) => {
+    setLanguage(next);
+    window.localStorage.setItem("preferredLanguage", next);
+    window.dispatchEvent(new Event("focus"));
+  };
+
+  const updateCurrency = (next: CurrencyCode) => {
+    setCurrency(next);
+    window.localStorage.setItem("preferredCurrency", next);
+    window.dispatchEvent(new Event("focus"));
   };
 
   return (
@@ -213,6 +226,11 @@ export default function Home() {
         .footer-link:hover { color: #c9a96e; }
         .footer-bottom { max-width: 1440px; margin: 0 auto; border-top: 1px solid rgba(255,255,255,0.04); padding-top: 32px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
         .fade-up { animation: fadeUp 0.8s ease both; }
+        .prefs-fab { position: fixed; right: 22px; bottom: 22px; z-index: 320; width: 52px; height: 52px; border-radius: 50%; border: 1px solid rgba(201,169,110,0.35); background: rgba(8,8,8,0.88); color: #c9a96e; display: flex; align-items: center; justify-content: center; font-size: 20px; cursor: pointer; backdrop-filter: blur(10px); }
+        .prefs-card { position: fixed; right: 22px; bottom: 84px; z-index: 320; width: 280px; padding: 14px; border-radius: 14px; background: rgba(10,10,10,0.97); border: 1px solid rgba(201,169,110,0.22); box-shadow: 0 18px 46px rgba(0,0,0,0.55); }
+        .prefs-title { font-family: 'DM Sans', sans-serif; font-size: 11px; letter-spacing: 2px; color: #c9a96e; text-transform: uppercase; margin-bottom: 10px; }
+        .prefs-label { font-family: 'DM Sans', sans-serif; font-size: 11px; color: rgba(255,255,255,0.45); margin-bottom: 6px; display: block; }
+        .prefs-select { width: 100%; background: #121212; border: 1px solid rgba(255,255,255,0.12); color: #fff; border-radius: 10px; padding: 10px 12px; font-family: 'DM Sans', sans-serif; margin-bottom: 10px; }
         @keyframes fadeUp { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
         input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1) opacity(0.5); cursor: pointer; }
         input[type="date"]::-webkit-datetime-edit { color: rgba(255,255,255,0.5); }
@@ -350,6 +368,25 @@ export default function Home() {
           </span>
         </div>
       </section>
+
+      <button className="prefs-fab" onClick={() => setShowPrefs(s => !s)} aria-label="Open language and currency settings">⚙️</button>
+      {showPrefs && (
+        <div className="prefs-card">
+          <p className="prefs-title">Language & Currency</p>
+          <label className="prefs-label">Language</label>
+          <select className="prefs-select" value={language} onChange={e => updateLanguage(e.target.value as LanguageCode)}>
+            <option value="English">English</option>
+            <option value="Hindi">हिंदी</option>
+            <option value="Spanish">Español</option>
+            <option value="French">Français</option>
+          </select>
+          <label className="prefs-label">Currency</label>
+          <select className="prefs-select" value={currency} onChange={e => updateCurrency(e.target.value as CurrencyCode)}>
+            <option value="USD">USD ($)</option>
+            <option value="INR">INR (₹)</option>
+          </select>
+        </div>
+      )}
 
       {/* ═══ MARQUEE ═══ */}
       <div className="marquee-wrap">
