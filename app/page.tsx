@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useAuth, useUser, SignInButton, SignUpButton, UserButton } from "@clerk/nextjs";
-import { convertFromUSD, formatMoney, readCurrencyPreference, readLanguagePreference, subscribeToPreferenceChanges, type CurrencyCode } from "@/lib/preferences";
+import { convertFromUSD, formatMoney, readCurrencyPreference, readLanguagePreference, subscribeToPreferenceChanges, t, type CurrencyCode, type LanguageCode } from "@/lib/preferences";
 
 const categories = [
   { icon: "🏖️", label: "Beachfront", count: "2,847" },
@@ -54,7 +54,7 @@ export default function Home() {
   const [heroIndex, setHeroIndex] = useState(0);
   const [scrolled, setScrolled] = useState(false);
   const [currency, setCurrency] = useState<CurrencyCode>("USD");
-  const [language, setLanguage] = useState("English");
+  const [language, setLanguage] = useState<LanguageCode>("English");
 
   useEffect(() => {
     async function fetchProperties() {
@@ -240,11 +240,11 @@ export default function Home() {
           </div>
 
           <div className="nav-links">
-            <button className="nav-link" onClick={() => scrollTo("properties")}>Discover</button>
-            <button className="nav-link" onClick={() => scrollTo("experiences")}>Experiences</button>
-            <button className="nav-link" onClick={() => scrollTo("destinations")}>Destinations</button>
-            <button className="nav-link" onClick={() => scrollTo("map")}>Map</button>
-            <button className="nav-link" onClick={() => router.push("/search")}>Search</button>
+            <button className="nav-link" onClick={() => scrollTo("properties")}>{t(language, "discover")}</button>
+            <button className="nav-link" onClick={() => scrollTo("experiences")}>{t(language, "experiences")}</button>
+            <button className="nav-link" onClick={() => scrollTo("destinations")}>{t(language, "destinations")}</button>
+            <button className="nav-link" onClick={() => scrollTo("map")}>{t(language, "map")}</button>
+            <button className="nav-link" onClick={() => router.push("/search")}>{t(language, "search")}</button>
             <Link href="/host/dashboard" className="nav-link" style={{ textDecoration: "none" }}>Become a Host</Link>
           </div>
 
@@ -252,10 +252,10 @@ export default function Home() {
             {!isSignedIn ? (
               <>
                 <SignInButton mode="modal">
-                  <button className="btn-outline">Sign In</button>
+                  <button className="btn-outline">{t(language, "sign_in")}</button>
                 </SignInButton>
                 <SignUpButton mode="modal">
-                  <button className="btn-gold">Join Free</button>
+                  <button className="btn-gold">{t(language, "join_free")}</button>
                 </SignUpButton>
               </>
             ) : (
@@ -295,7 +295,7 @@ export default function Home() {
             <input
               className="search-input"
               type="text"
-              placeholder="Where do you want to go?"
+              placeholder={t(language, "where_to_go")}
               value={search}
               onChange={e => setSearch(e.target.value)}
               onKeyDown={e => e.key === "Enter" && handleSearch()}
@@ -402,7 +402,7 @@ export default function Home() {
         <div className="section-wrap">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 44 }}>
             <div>
-              <span className="section-label">Featured Stays</span>
+              <span className="section-label">{t(language, "featured_stays")}</span>
               <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(32px, 4vw, 54px)", fontWeight: 300, lineHeight: 1.1 }}>
                 {search ? `Results for "${search}"` : `Exceptional ${activeCategory} Properties`}
               </h2>
