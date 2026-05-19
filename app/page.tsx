@@ -183,6 +183,8 @@ export default function Home() {
         .dest-country { font-family: 'DM Sans', sans-serif; font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: #c9a96e; margin-bottom: 5px; }
         .dest-city { font-family: 'Cormorant Garamond', serif; font-weight: 400; margin-bottom: 4px; }
         .dest-count { font-family: 'DM Sans', sans-serif; font-size: 11px; color: rgba(255,255,255,0.4); }
+        .map-shell { border: 1px solid rgba(201,169,110,0.18); border-radius: 24px; overflow: hidden; background: #0e0e0e; }
+        .map-frame { width: 100%; height: 460px; border: 0; filter: saturate(0.95) contrast(1.05); }
         .why-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 100px; align-items: center; }
         .feature-item { display: flex; align-items: flex-start; gap: 16px; padding: 20px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
         .feature-icon { width: 36px; height: 36px; border-radius: 50%; background: rgba(201,169,110,0.1); border: 1px solid rgba(201,169,110,0.2); display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; margin-top: 2px; }
@@ -228,6 +230,7 @@ export default function Home() {
             <button className="nav-link" onClick={() => scrollTo("properties")}>Discover</button>
             <button className="nav-link" onClick={() => scrollTo("experiences")}>Experiences</button>
             <button className="nav-link" onClick={() => scrollTo("destinations")}>Destinations</button>
+            <button className="nav-link" onClick={() => scrollTo("map")}>Map</button>
             <button className="nav-link" onClick={() => router.push("/search")}>Search</button>
             <Link href="/host/dashboard" className="nav-link" style={{ textDecoration: "none" }}>Become a Host</Link>
           </div>
@@ -478,6 +481,33 @@ export default function Home() {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ═══ MAP ═══ */}
+      <section id="map" style={{ paddingBottom: 100 }}>
+        <div className="section-wrap">
+          <span className="section-label">Map Explorer</span>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 32, gap: 20, flexWrap: "wrap" }}>
+            <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(32px, 4vw, 54px)", fontWeight: 300 }}>
+              Explore stays by{" "}
+              <em style={{ background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>location</em>
+            </h2>
+            <button className="btn-outline" style={{ fontSize: 11 }} onClick={() => router.push("/search")}>Open Full Search →</button>
+          </div>
+          <p style={{ fontFamily: "'DM Sans', sans-serif", color: "rgba(255,255,255,0.45)", fontSize: 14, lineHeight: 1.7, marginBottom: 24, maxWidth: 760 }}>
+            Browse your next destination directly on the map. Zoom in to compare neighborhoods and quickly jump to available stays.
+          </p>
+          <div className="map-shell">
+            <iframe
+              title="Vilora's destination map"
+              loading="lazy"
+              allowFullScreen
+              referrerPolicy="no-referrer-when-downgrade"
+              className="map-frame"
+              src="https://maps.google.com/maps?q=luxury%20vacation%20rentals&t=&z=2&ie=UTF8&iwloc=&output=embed"
+            />
           </div>
         </div>
       </section>
