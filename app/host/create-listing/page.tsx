@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useUser, UserButton } from "@clerk/nextjs";
 import { supabase } from "@/lib/supabase";
+import PhotoUpload, { type UploadedPhoto } from "@/app/components/PhotoUpload";
 
 const amenitiesList = [
   { icon: "🏊", label: "Private pool" },
@@ -49,24 +50,14 @@ const steps = [
   { num: 7, label: "Review & Publish" },
 ];
 
-const samplePhotos = [
-  "https://images.unsplash.com/photo-1507089947367-19c1da9775ae?w=400&q=80",
-  "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=400&q=80",
-  "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=400&q=80",
-  "https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=400&q=80",
-  "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=400&q=80",
-];
-
 export default function CreateListing() {
   const { user } = useUser();
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [currentStep, setCurrentStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [published, setPublished] = useState(false);
   const [publishError, setPublishError] = useState("");
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
   const [selectedType, setSelectedType] = useState("");
-  const [dragOver, setDragOver] = useState(false);
   const [photos, setPhotos] = useState<string[]>([]);
 
   const [form, setForm] = useState({
@@ -93,35 +84,9 @@ export default function CreateListing() {
     );
   };
 
-  const handleFileSelect = (files: FileList | null) => {
-    if (!files) return;
-    Array.from(files).forEach((file) => {
-      if (!file.type.startsWith("image/")) return;
-      if (file.size > 10 * 1024 * 1024) return; // 10MB limit
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const result = e.target?.result as string;
-        if (result) setPhotos((prev) => [...prev, result]);
-      };
-      reader.readAsDataURL(file);
-    });
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setDragOver(false);
-    handleFileSelect(e.dataTransfer.files);
-  };
-
-  const removePhoto = (index: number) => {
-    setPhotos((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  const toggleSamplePhoto = (img: string) => {
-    setPhotos((prev) =>
-      prev.includes(img) ? prev.filter((p) => p !== img) : [...prev, img]
-    );
-  };
+  const handlePhotosChange = useCallback((uploadedPhotos: UploadedPhoto[]) => {
+    setPhotos(uploadedPhotos.map((photo) => photo.url));
+  }, []);
 
   const handlePublish = async () => {
     setLoading(true);
@@ -698,16 +663,6 @@ export default function CreateListing() {
         }
       `}</style>
 
-      {/* Hidden file input for photo upload */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        multiple
-        hidden
-        onChange={(e) => handleFileSelect(e.target.files)}
-      />
-
       {/* ─── NAVBAR ─────────────────────────────────── */}
       <nav className="nav">
         <div className="nav-inner">
@@ -1126,124 +1081,11 @@ export default function CreateListing() {
               Great photos help you get more bookings. Add at least 5 photos.
             </p>
 
-            {/* Real drag-and-drop zone */}
-            <div
-              className={`upload-zone ${dragOver ? "drag-over" : ""}`}
-              onDragOver={(e) => {
-                e.preventDefault();
-                setDragOver(true);
-              }}
-              onDragLeave={() => setDragOver(false)}
-              onDrop={handleDrop}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <div className="upload-icon">📸</div>
-              <div className="upload-title">Drag photos here</div>
-              <div className="upload-sub">or click to browse from your device</div>
-              <div className="upload-sub" style={{ marginTop: 6 }}>
-                JPG, PNG, WEBP · Max 10MB each
-              </div>
-              <button
-                className="upload-btn"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  fileInputRef.current?.click();
-                }}
-              >
-                Browse Photos
-              </button>
-            </div>
-
-            {/* Uploaded photos grid */}
-            {photos.length > 0 && (
-              <div className="photo-grid" style={{ marginTop: 20 }}>
-                {photos.map((img, i) => (
-                  <div key={i} className="photo-thumb">
-                    <img src={img} alt={`Upload ${i + 1}`} />
-                    {i === 0 && (
-                      <div className="photo-main-badge">Cover</div>
-                    )}
-                    <button
-                      className="photo-remove"
-                      onClick={() => removePhoto(i)}
-                    >
-                      ✕
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Sample photos for demo */}
-            <div style={{ marginTop: 24 }}>
-              <p
-                style={{
-                  fontFamily: "'DM Sans', sans-serif",
-                  fontSize: 12,
-                  color: "rgba(255,255,255,0.3)",
-                  marginBottom: 12,
-                }}
-              >
-                Or use these sample photos for demo:
-              </p>
-              <div className="photo-grid">
-                {samplePhotos.map((img, i) => {
-                  const isSelected = photos.includes(img);
-                  return (
-                    <div
-                      key={i}
-                      className="photo-thumb"
-                      onClick={() => toggleSamplePhoto(img)}
-                      style={{
-                        cursor: "pointer",
-                        opacity: isSelected ? 1 : 0.5,
-                        transition: "all 0.2s",
-                        border: isSelected
-                          ? "2px solid #c9a96e"
-                          : "2px solid transparent",
-                        borderRadius: 12,
-                      }}
-                    >
-                      <img src={img} alt="" />
-                      {i === 0 && isSelected && (
-                        <div className="photo-main-badge">Cover</div>
-                      )}
-                      {isSelected && (
-                        <div
-                          style={{
-                            position: "absolute",
-                            top: 8,
-                            right: 8,
-                            background: "#c9a96e",
-                            color: "#080808",
-                            borderRadius: "50%",
-                            width: 22,
-                            height: 22,
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            fontSize: 12,
-                            fontWeight: 700,
-                          }}
-                        >
-                          ✓
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-              <p
-                style={{
-                  fontFamily: "'DM Sans', sans-serif",
-                  fontSize: 11,
-                  color: "rgba(255,255,255,0.2)",
-                  marginTop: 10,
-                }}
-              >
-                {photos.length} photo{photos.length !== 1 ? "s" : ""} selected
-              </p>
-            </div>
+            <PhotoUpload
+              folder="properties"
+              maxPhotos={10}
+              onPhotosChange={handlePhotosChange}
+            />
           </div>
         )}
 
