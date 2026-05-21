@@ -88,43 +88,42 @@ export default function CreateListing() {
     setPhotos(uploadedPhotos.map((photo) => photo.url));
   }, []);
 
-  const handlePublish = async () => {
-    setLoading(true);
-    setPublishError("");
-    try {
-      const price = parseInt(form.price) || 0;
-      const { error } = await supabase.from("properties").insert({
+const handlePublish = async () => {
+  setLoading(true);
+  try {
+    const { error } = await supabase
+      .from("properties")
+      .insert({
         title: form.title,
         description: form.description,
         location: `${form.city}, ${form.country}`,
-        price,
+        price: parseInt(form.price) || 0,
         guests: form.guests,
         bedrooms: form.bedrooms,
         beds: form.beds,
         baths: form.baths,
         amenities: selectedAmenities,
         property_type: selectedType,
-        image:
-          photos[0] ||
-          "https://images.unsplash.com/photo-1507089947367-19c1da9775ae?w=800&q=80",
+        image: photos[0] || "https://images.unsplash.com/photo-1507089947367-19c1da9775ae?w=800&q=80",
         rating: 0,
         reviews: 0,
-        host_id: user?.id,
-        host_name: user?.firstName,
+        host_id: user?.id || "",
+        host_name: user?.firstName || "Host",
         status: "active",
       });
-      if (error) {
-        setPublishError("Something went wrong. Please try again.");
-        console.error("Supabase insert error:", error);
-      } else {
-        setPublished(true);
-      }
-    } catch (e) {
-      setPublishError("Something went wrong. Please try again.");
-      console.error(e);
+
+    if (error) {
+      console.error("Supabase error:", error);
+      alert("Error: " + error.message);
+    } else {
+      setPublished(true);
     }
-    setLoading(false);
-  };
+  } catch (e: any) {
+    console.error(e);
+    alert("Something went wrong: " + e.message);
+  }
+  setLoading(false);
+};
 
   const canNext = () => {
     if (currentStep === 1) return selectedType !== "";
