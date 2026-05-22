@@ -75,16 +75,25 @@ export default function AdminDashboard() {
   }
 
  async function checkAdmin() {
-  if (!user?.id) return;
-  
+  if (!user?.id) {
+    console.log("No user ID found");
+    setLoading(false);
+    return;
+  }
+
+  console.log("Checking admin for user:", user.id);
+
   const { data, error } = await supabase
     .from("admins")
-    .select("id")
-    .eq("user_id", user.id);
+    .select("*");
 
-  console.log("Admin check:", user.id, data, error);
-  setIsAdmin(data && data.length > 0);
-  if (data && data.length > 0) fetchAllData();
+  console.log("All admins:", data);
+  console.log("Current user:", user.id);
+  console.log("Match:", data?.some(a => a.user_id === user.id));
+
+  const isAdminUser = data?.some(a => a.user_id === user.id) || false;
+  setIsAdmin(isAdminUser);
+  if (isAdminUser) fetchAllData();
   else setLoading(false);
 }
 
