@@ -74,16 +74,19 @@ export default function AdminDashboard() {
     setTimeout(() => setToast(""), 3000);
   }
 
-  async function checkAdmin() {
-    const { data } = await supabase
-      .from("admins")
-      .select("id")
-      .eq("user_id", user?.id)
-      .single();
-    setIsAdmin(!!data);
-    if (data) fetchAllData();
-    else setLoading(false);
-  }
+ async function checkAdmin() {
+  if (!user?.id) return;
+  
+  const { data, error } = await supabase
+    .from("admins")
+    .select("id")
+    .eq("user_id", user.id);
+
+  console.log("Admin check:", user.id, data, error);
+  setIsAdmin(data && data.length > 0);
+  if (data && data.length > 0) fetchAllData();
+  else setLoading(false);
+}
 
   async function fetchAllData() {
     setLoading(true);
