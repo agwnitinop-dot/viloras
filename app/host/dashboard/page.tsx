@@ -15,6 +15,7 @@ interface Booking {
   guests: number;
   total_price: number;
   status: string;
+  
   created_at: string;
 }
 
@@ -467,10 +468,11 @@ export default function HostDashboard() {
                           onClick={() => { setActiveTab("requests"); showToast("📅 Showing bookings for this property"); }}>
                           View bookings
                         </button>
-                        <button className="action-btn btn-outline" style={{ border: "1px solid rgba(255,255,255,0.1)" }}
-                          onClick={() => showToast("✏️ Edit listing — coming soon!")}>
-                          Edit listing
+                        <Link href={`/host/edit-listing/${id}`}>
+                        <button className="action-btn btn-outline" style={{ border: "1px solid rgba(255,255,255,0.1)" }}>
+                         Edit listing
                         </button>
+                        </Link>
                       </div>
                     </div>
                   </div>
