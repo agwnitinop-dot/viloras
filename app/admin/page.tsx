@@ -74,22 +74,12 @@ export default function AdminDashboard() {
     setTimeout(() => setToast(""), 3000);
   }
 
- async function checkAdmin() {
-  if (!user?.id) {
-    console.log("No user ID found");
-    setLoading(false);
-    return;
-  }
+async function checkAdmin() {
+  if (!user?.id) { setLoading(false); return; }
 
-  console.log("Checking admin for user:", user.id);
-
-  const { data, error } = await supabase
+  const { data } = await supabase
     .from("admins")
     .select("*");
-
-  console.log("All admins:", data);
-  console.log("Current user:", user.id);
-  console.log("Match:", data?.some(a => a.user_id === user.id));
 
   const isAdminUser = data?.some(a => a.user_id === user.id) || false;
   setIsAdmin(isAdminUser);
