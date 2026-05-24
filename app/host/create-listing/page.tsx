@@ -1054,39 +1054,89 @@ const handlePublish = async () => {
           </div>
         )}
 
-        {/* STEP 5 — Photos */}
-        {currentStep === 5 && (
-          <div className="step-content">
-            <span className="section-label">Step 5 of 7</span>
-            <h1
-              style={{
-                fontFamily: "'Cormorant Garamond', serif",
-                fontSize: 44,
-                fontWeight: 300,
-                marginBottom: 8,
-              }}
-            >
-              Add some{" "}
-              <em style={{ color: "#c9a96e" }}>photos</em>
-            </h1>
-            <p
-              style={{
-                fontFamily: "'DM Sans', sans-serif",
-                fontSize: 14,
-                color: "rgba(255,255,255,0.4)",
-                marginBottom: 24,
-              }}
-            >
-              Great photos help you get more bookings. Add at least 5 photos.
-            </p>
+       {/* STEP 5 — Photos */}
+{currentStep === 5 && (
+  <div className="step-content">
+    <span className="section-label">Step 5 of 7</span>
+    <h1 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 44, fontWeight: 300, marginBottom: 8 }}>
+      Add some <em style={{ color: "#c9a96e" }}>photos</em>
+    </h1>
+    <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 14, color: "rgba(255,255,255,0.4)", marginBottom: 24 }}>
+      Select demo photos or paste an image URL
+    </p>
 
-            <PhotoUpload
-              folder="properties"
-              maxPhotos={10}
-              onPhotosChange={handlePhotosChange}
-            />
-          </div>
-        )}
+    {/* URL input */}
+    <div style={{ marginBottom: 20 }}>
+      <label className="input-label">Or paste image URL directly</label>
+      <div style={{ display: "flex", gap: 10 }}>
+        <input
+          className="input-field"
+          type="text"
+          placeholder="https://images.unsplash.com/..."
+          id="photoUrl"
+          style={{ marginBottom: 0 }}
+        />
+        <button
+          style={{ background: "linear-gradient(135deg, #c9a96e, #a07840)", color: "#080808", border: "none", borderRadius: 12, padding: "0 20px", fontFamily: "'DM Sans', sans-serif", fontSize: 13, fontWeight: 600, cursor: "pointer", flexShrink: 0 }}
+          onClick={() => {
+            const input = document.getElementById("photoUrl") as HTMLInputElement;
+            if (input?.value) {
+              setPhotos(prev => [...prev, input.value]);
+              input.value = "";
+            }
+          }}
+        >Add</button>
+      </div>
+    </div>
+
+    {/* Demo photos */}
+    <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.3)", marginBottom: 12 }}>
+      Or choose demo photos:
+    </p>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
+      {[
+        "https://images.unsplash.com/photo-1507089947367-19c1da9775ae?w=400&q=80",
+        "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=400&q=80",
+        "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=400&q=80",
+        "https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=400&q=80",
+        "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=400&q=80",
+        "https://images.unsplash.com/photo-1493809842364-78817add7ffb?w=400&q=80",
+      ].map((img, i) => (
+        <div key={i} onClick={() => {
+          if (photos.includes(img)) setPhotos(prev => prev.filter(p => p !== img));
+          else setPhotos(prev => [...prev, img]);
+        }} style={{ position: "relative", borderRadius: 12, overflow: "hidden", aspectRatio: "4/3", cursor: "pointer", border: photos.includes(img) ? "2px solid #c9a96e" : "2px solid transparent", transition: "all 0.2s" }}>
+          <img src={img} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          {photos.includes(img) && (
+            <div style={{ position: "absolute", top: 8, right: 8, background: "#c9a96e", color: "#080808", borderRadius: "50%", width: 22, height: 22, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700 }}>✓</div>
+          )}
+          {i === 0 && photos.includes(img) && (
+            <div style={{ position: "absolute", bottom: 8, left: 8, background: "rgba(201,169,110,0.9)", color: "#080808", fontSize: 9, fontWeight: 700, padding: "3px 8px", borderRadius: 8, fontFamily: "'DM Sans', sans-serif", letterSpacing: 1, textTransform: "uppercase" }}>Cover</div>
+          )}
+        </div>
+      ))}
+    </div>
+    <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.3)", marginTop: 12 }}>
+      {photos.length} photo{photos.length !== 1 ? "s" : ""} selected
+    </p>
+
+    {/* Selected photos preview */}
+    {photos.length > 0 && (
+      <div style={{ marginTop: 16 }}>
+        <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.3)", marginBottom: 8, letterSpacing: 1, textTransform: "uppercase" }}>Selected photos:</p>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {photos.map((img, i) => (
+            <div key={i} style={{ position: "relative" }}>
+              <img src={img} alt="" style={{ width: 60, height: 60, objectFit: "cover", borderRadius: 8 }} />
+              <button onClick={() => setPhotos(prev => prev.filter((_, idx) => idx !== i))}
+                style={{ position: "absolute", top: -6, right: -6, background: "#e07070", border: "none", color: "#fff", borderRadius: "50%", width: 18, height: 18, cursor: "pointer", fontSize: 10 }}>✕</button>
+            </div>
+          ))}
+        </div>
+      </div>
+    )}
+  </div>
+)}
 
         {/* STEP 6 — Pricing */}
         {currentStep === 6 && (
