@@ -51,6 +51,7 @@ const footerColumns = [
   {
     title: "Support",
     links: [
+      { label: "Support", href: "/support" },
       { label: "Help Centre", href: "/help" },
       { label: "Safety Info", href: "/safety" },
       { label: "Cancellation Policy", href: "/terms#cancellation" },
@@ -71,7 +72,7 @@ const footerColumns = [
     title: "Vilora's",
     links: [
       { label: "About Us", href: "/about" },
-      { label: "Newsroom", href: "/news" },
+      { label: "Newsroom", href: "/newsroom" },
       { label: "Careers", href: "/careers" },
       { label: "Investors", href: "/investors" },
       { label: "Gift Cards", href: "/gift-cards" },
