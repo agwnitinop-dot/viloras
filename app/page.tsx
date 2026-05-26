@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useAuth, useUser, SignInButton, SignUpButton, UserButton } from "@clerk/nextjs";
-import { convertFromUSD, formatMoney, readCurrencyPreference, readLanguagePreference, subscribeToPreferenceChanges, t, type CurrencyCode, type LanguageCode } from "@/lib/preferences";
 
 const categories = [
   { icon: "🏖️", label: "Beachfront", count: "2,847" },
@@ -38,6 +37,48 @@ type Property = {
   description: string;
 };
 
+const footerColumns = [
+  {
+    title: "Discover",
+    links: [
+      { label: "Luxury Villas", href: "/search?category=villa" },
+      { label: "Beachfront Stays", href: "/search?category=beachfront" },
+      { label: "Mountain Retreats", href: "/search?category=mountain" },
+      { label: "City Penthouses", href: "/search?category=city" },
+      { label: "Unique Stays", href: "/search" },
+    ],
+  },
+  {
+    title: "Support",
+    links: [
+      { label: "Help Centre", href: "/help" },
+      { label: "Safety Info", href: "/safety" },
+      { label: "Cancellation Policy", href: "/terms#cancellation" },
+      { label: "Accessibility", href: "/accessibility" },
+      { label: "📧 stays@viloras.in", href: "mailto:stays@viloras.in" },
+    ],
+  },
+  {
+    title: "Hosting",
+    links: [
+      { label: "Start Hosting", href: "/host/create-listing" },
+      { label: "Host Resources", href: "/host/dashboard" },
+      { label: "Community", href: "/community" },
+      { label: "Responsible Hosting", href: "/terms#hosting" },
+    ],
+  },
+  {
+    title: "Vilora's",
+    links: [
+      { label: "About Us", href: "/about" },
+      { label: "Newsroom", href: "/news" },
+      { label: "Careers", href: "/careers" },
+      { label: "Investors", href: "/investors" },
+      { label: "Gift Cards", href: "/gift-cards" },
+    ],
+  },
+];
+
 export default function Home() {
   const { isSignedIn } = useAuth();
   const { user } = useUser();
@@ -46,17 +87,15 @@ export default function Home() {
   const [search, setSearch] = useState("");
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
-  const [guestsInput, setGuestsInput] = useState("Guests");
   const [activeCategory, setActiveCategory] = useState("Beachfront");
   const [wishlist, setWishlist] = useState<number[]>([]);
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
   const [heroIndex, setHeroIndex] = useState(0);
   const [scrolled, setScrolled] = useState(false);
-  const [currency, setCurrency] = useState<CurrencyCode>("USD");
-  const [language, setLanguage] = useState<LanguageCode>("English");
   const [showPrefs, setShowPrefs] = useState(false);
-  const isHindi = language === "Hindi";
+  const [currency, setCurrency] = useState("USD");
+  const [language, setLanguage] = useState("English");
 
   useEffect(() => {
     async function fetchProperties() {
@@ -79,16 +118,6 @@ export default function Home() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  useEffect(() => {
-    const syncPreferences = () => {
-      setCurrency(readCurrencyPreference());
-      setLanguage(readLanguagePreference());
-    };
-    syncPreferences();
-    const unsubscribe = subscribeToPreferenceChanges(syncPreferences);
-    return unsubscribe;
-  }, []);
-
   const toggleWishlist = (id: number) => {
     setWishlist(prev => prev.includes(id) ? prev.filter(w => w !== id) : [...prev, id]);
   };
@@ -102,30 +131,10 @@ export default function Home() {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
   }
 
-  const handleSearch = () => {
-    const params = new URLSearchParams();
-    if (search.trim()) params.set("location", search);
-    if (checkIn) params.set("checkIn", checkIn);
-    if (checkOut) params.set("checkOut", checkOut);
-    const query = params.toString();
-    if (query) {
-      router.push(`/search?${query}`);
-    } else {
-      scrollTo("properties");
-    }
-  };
-
-  const updateLanguage = (next: LanguageCode) => {
-    setLanguage(next);
-    window.localStorage.setItem("preferredLanguage", next);
-    window.dispatchEvent(new Event("focus"));
-  };
-
-  const updateCurrency = (next: CurrencyCode) => {
-    setCurrency(next);
-    window.localStorage.setItem("preferredCurrency", next);
-    window.dispatchEvent(new Event("focus"));
-  };
+  function formatPrice(usd: number) {
+    if (currency === "INR") return `₹${(usd * 83).toLocaleString("en-IN")}`;
+    return `$${usd.toLocaleString()}`;
+  }
 
   return (
     <main style={{ fontFamily: "'Cormorant Garamond', serif", background: "#080808", minHeight: "100vh", color: "#fff", overflowX: "hidden" }}>
@@ -156,11 +165,11 @@ export default function Home() {
         .hero-overlay { position: absolute; inset: 0; background: linear-gradient(160deg, rgba(8,8,8,0.3) 0%, rgba(8,8,8,0.85) 100%); }
         .hero-content { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 24px; }
         .search-wrap { background: rgba(255,255,255,0.05); border: 1px solid rgba(201,169,110,0.2); border-radius: 60px; backdrop-filter: blur(20px); display: flex; align-items: center; width: 100%; max-width: 720px; transition: all 0.3s; }
-        .search-wrap:focus-within { background: rgba(255,255,255,0.08); border-color: rgba(201,169,110,0.5); box-shadow: 0 0 0 4px rgba(201,169,110,0.08); }
+        .search-wrap:focus-within { background: rgba(255,255,255,0.08); border-color: rgba(201,169,110,0.5); }
         .search-input { background: transparent; border: none; outline: none; color: #fff; font-family: 'DM Sans', sans-serif; font-size: 14px; padding: 20px 28px; flex: 1; min-width: 0; }
         .search-input::placeholder { color: rgba(255,255,255,0.35); }
         .search-sep { width: 1px; height: 24px; background: rgba(201,169,110,0.2); flex-shrink: 0; }
-        .search-date { background: transparent; border: none; outline: none; color: rgba(255,255,255,0.6); font-family: 'DM Sans', sans-serif; font-size: 13px; padding: 20px 16px; width: 138px; cursor: pointer; flex-shrink: 0; colorScheme: dark; }
+        .search-date { background: transparent; border: none; outline: none; color: rgba(255,255,255,0.6); font-family: 'DM Sans', sans-serif; font-size: 13px; padding: 20px 16px; width: 138px; cursor: pointer; flex-shrink: 0; color-scheme: dark; }
         .search-btn { background: linear-gradient(135deg, #c9a96e, #a07840); border: none; border-radius: 50%; width: 50px; height: 50px; margin: 7px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; transition: transform 0.2s, box-shadow 0.2s; }
         .search-btn:hover { transform: scale(1.05); box-shadow: 0 4px 16px rgba(201,169,110,0.5); }
         .hero-dots { display: flex; gap: 10px; align-items: center; margin-top: 32px; }
@@ -174,7 +183,7 @@ export default function Home() {
         .section-wrap { max-width: 1440px; margin: 0 auto; padding: 0 56px; }
         .section-label { font-family: 'DM Sans', sans-serif; font-size: 10px; letter-spacing: 5px; text-transform: uppercase; color: #c9a96e; margin-bottom: 14px; display: block; }
         .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: rgba(201,169,110,0.1); border: 1px solid rgba(201,169,110,0.1); border-radius: 20px; overflow: hidden; }
-        .stat-box { background: #0d0d0d; padding: 36px 28px; text-align: center; transition: background 0.3s; cursor: default; }
+        .stat-box { background: #0d0d0d; padding: 36px 28px; text-align: center; transition: background 0.3s; }
         .stat-box:hover { background: rgba(201,169,110,0.05); }
         .stat-num { font-family: 'Cormorant Garamond', serif; font-size: 48px; font-weight: 500; background: linear-gradient(135deg, #c9a96e, #f0d898); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; line-height: 1; margin-bottom: 8px; }
         .stat-label { font-family: 'DM Sans', sans-serif; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: rgba(255,255,255,0.3); }
@@ -210,8 +219,6 @@ export default function Home() {
         .dest-country { font-family: 'DM Sans', sans-serif; font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: #c9a96e; margin-bottom: 5px; }
         .dest-city { font-family: 'Cormorant Garamond', serif; font-weight: 400; margin-bottom: 4px; }
         .dest-count { font-family: 'DM Sans', sans-serif; font-size: 11px; color: rgba(255,255,255,0.4); }
-        .map-shell { border: 1px solid rgba(201,169,110,0.18); border-radius: 24px; overflow: hidden; background: #0e0e0e; }
-        .map-frame { width: 100%; height: 460px; border: 0; filter: saturate(0.95) contrast(1.05); }
         .why-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 100px; align-items: center; }
         .feature-item { display: flex; align-items: flex-start; gap: 16px; padding: 20px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
         .feature-icon { width: 36px; height: 36px; border-radius: 50%; background: rgba(201,169,110,0.1); border: 1px solid rgba(201,169,110,0.2); display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; margin-top: 2px; }
@@ -227,12 +234,12 @@ export default function Home() {
         .footer-link:hover { color: #c9a96e; }
         .footer-bottom { max-width: 1440px; margin: 0 auto; border-top: 1px solid rgba(255,255,255,0.04); padding-top: 32px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
         .fade-up { animation: fadeUp 0.8s ease both; }
-        .prefs-fab { position: fixed; right: 22px; bottom: 22px; z-index: 320; width: 52px; height: 52px; border-radius: 50%; border: 1px solid rgba(201,169,110,0.35); background: rgba(8,8,8,0.88); color: #c9a96e; display: flex; align-items: center; justify-content: center; font-size: 20px; cursor: pointer; backdrop-filter: blur(10px); }
-        .prefs-card { position: fixed; right: 22px; bottom: 84px; z-index: 320; width: 280px; padding: 14px; border-radius: 14px; background: rgba(10,10,10,0.97); border: 1px solid rgba(201,169,110,0.22); box-shadow: 0 18px 46px rgba(0,0,0,0.55); }
-        .prefs-title { font-family: 'DM Sans', sans-serif; font-size: 11px; letter-spacing: 2px; color: #c9a96e; text-transform: uppercase; margin-bottom: 10px; }
-        .prefs-label { font-family: 'DM Sans', sans-serif; font-size: 11px; color: rgba(255,255,255,0.45); margin-bottom: 6px; display: block; }
-        .prefs-select { width: 100%; background: #121212; border: 1px solid rgba(255,255,255,0.12); color: #fff; border-radius: 10px; padding: 10px 12px; font-family: 'DM Sans', sans-serif; margin-bottom: 10px; }
         @keyframes fadeUp { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+        .prefs-fab { position: fixed; right: 22px; bottom: 22px; z-index: 320; width: 52px; height: 52px; border-radius: 50%; border: 1px solid rgba(201,169,110,0.35); background: rgba(8,8,8,0.88); color: #c9a96e; display: flex; align-items: center; justify-content: center; font-size: 20px; cursor: pointer; backdrop-filter: blur(10px); }
+        .prefs-card { position: fixed; right: 22px; bottom: 84px; z-index: 320; width: 280px; padding: 16px; border-radius: 14px; background: rgba(10,10,10,0.97); border: 1px solid rgba(201,169,110,0.22); box-shadow: 0 18px 46px rgba(0,0,0,0.55); }
+        .prefs-title { font-family: 'DM Sans', sans-serif; font-size: 11px; letter-spacing: 2px; color: #c9a96e; text-transform: uppercase; margin-bottom: 12px; }
+        .prefs-label { font-family: 'DM Sans', sans-serif; font-size: 11px; color: rgba(255,255,255,0.45); margin-bottom: 6px; display: block; }
+        .prefs-select { width: 100%; background: #121212; border: 1px solid rgba(255,255,255,0.12); color: #fff; border-radius: 10px; padding: 10px 12px; font-family: 'DM Sans', sans-serif; margin-bottom: 12px; outline: none; }
         input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1) opacity(0.5); cursor: pointer; }
         input[type="date"]::-webkit-datetime-edit { color: rgba(255,255,255,0.5); }
         @media (max-width: 900px) {
@@ -245,10 +252,11 @@ export default function Home() {
           .section-wrap { padding: 0 24px; }
           .nav-wrap { padding: 0 24px; }
           .search-date { display: none; }
+          .footer { padding: 48px 24px 32px; }
         }
       `}</style>
 
-      {/* ═══ NAVBAR ═══ */}
+      {/* NAVBAR */}
       <nav className={`nav-wrap ${scrolled ? "scrolled" : ""}`}>
         <div className="nav-inner">
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -257,31 +265,22 @@ export default function Home() {
             </div>
             <span className="brand-name">Vilora's</span>
           </div>
-
           <div className="nav-links">
-            <button className="nav-link" onClick={() => scrollTo("properties")}>{t(language, "discover")}</button>
-            <button className="nav-link" onClick={() => scrollTo("experiences")}>{t(language, "experiences")}</button>
-            <button className="nav-link" onClick={() => scrollTo("destinations")}>{t(language, "destinations")}</button>
-            <button className="nav-link" onClick={() => scrollTo("map")}>{t(language, "map")}</button>
-            <button className="nav-link" onClick={() => router.push("/search")}>{t(language, "search")}</button>
-            <Link href="/host/dashboard" className="nav-link" style={{ textDecoration: "none" }}>{isHindi ? "मेज़बान बनें" : "Become a Host"}</Link>
+            <button className="nav-link" onClick={() => scrollTo("properties")}>Discover</button>
+            <button className="nav-link" onClick={() => scrollTo("experiences")}>Experiences</button>
+            <button className="nav-link" onClick={() => scrollTo("destinations")}>Destinations</button>
+            <button className="nav-link" onClick={() => scrollTo("map")}>Map</button>
+            <Link href="/host/dashboard" className="nav-link" style={{ textDecoration: "none" }}>Become a Host</Link>
           </div>
-
           <div className="nav-actions">
             {!isSignedIn ? (
               <>
-                <SignInButton mode="modal">
-                  <button className="btn-outline">{t(language, "sign_in")}</button>
-                </SignInButton>
-                <SignUpButton mode="modal">
-                  <button className="btn-gold">{t(language, "join_free")}</button>
-                </SignUpButton>
+                <SignInButton mode="modal"><button className="btn-outline">Sign In</button></SignInButton>
+                <SignUpButton mode="modal"><button className="btn-gold">Join Free</button></SignUpButton>
               </>
             ) : (
               <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                <Link href="/dashboard" style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.5)", textDecoration: "none", letterSpacing: "0.5px" }}>
-                  {user?.firstName}
-                </Link>
+                <Link href="/dashboard" style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.5)", textDecoration: "none" }}>{user?.firstName}</Link>
                 <UserButton appearance={{ variables: { colorPrimary: "#c9a96e" } }} />
               </div>
             )}
@@ -289,7 +288,7 @@ export default function Home() {
         </div>
       </nav>
 
-      {/* ═══ HERO ═══ */}
+      {/* HERO */}
       <section className="hero">
         {heroSlides.map((slide, i) => (
           <div key={i} className={`hero-slide ${i === heroIndex ? "active" : "inactive"}`}>
@@ -298,98 +297,65 @@ export default function Home() {
           </div>
         ))}
         <div className="hero-content">
-          <span className="section-label fade-up" style={{ animationDelay: "0.1s" }}>{isHindi ? "दुनिया के श्रेष्ठ ठहराव" : "The World's Finest Stays"}</span>
+          <span className="section-label fade-up" style={{ animationDelay: "0.1s" }}>The World's Finest Stays</span>
           <h1 className="fade-up" style={{ animationDelay: "0.3s", fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(52px, 8vw, 100px)", fontWeight: 300, lineHeight: 1.02, marginBottom: 20, maxWidth: 860, letterSpacing: "-2px" }}>
-            {isHindi ? "हर ठहराव" : "Where every stay"}<br />
-            <em style={{ fontStyle: "italic", background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
-              {isHindi ? "बन जाए यादगार" : "becomes legendary"}
-            </em>
+            Where every stay<br />
+            <em style={{ fontStyle: "italic", background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>becomes legendary</em>
           </h1>
           <p className="fade-up" style={{ animationDelay: "0.5s", fontFamily: "'DM Sans', sans-serif", color: "rgba(255,255,255,0.5)", fontSize: 16, marginBottom: 44, fontWeight: 300 }}>
-            {isHindi ? "190+ देशों में चुने हुए विला, पेंटहाउस और खास ठहराव" : "Handpicked villas, penthouses & hideaways across 190+ countries"}
+            Handpicked villas, penthouses & hideaways across 190+ countries
           </p>
-
-          {/* ═══ SEARCH BAR ═══ */}
           <div className="fade-up search-wrap" style={{ animationDelay: "0.7s" }}>
-            <input
-              className="search-input"
-              type="text"
-              placeholder={t(language, "where_to_go")}
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              onKeyDown={e => e.key === "Enter" && handleSearch()}
-            />
+            <input className="search-input" type="text" placeholder="Where do you want to go?" value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => e.key === "Enter" && scrollTo("properties")} />
             <div className="search-sep" />
-            <input
-              className="search-date"
-              type="date"
-              value={checkIn}
-              onChange={e => setCheckIn(e.target.value)}
-              style={{ colorScheme: "dark" }}
-            />
+            <input className="search-date" type="date" value={checkIn} onChange={e => setCheckIn(e.target.value)} style={{ colorScheme: "dark" }} />
             <div className="search-sep" />
-            <input
-              className="search-date"
-              type="date"
-              value={checkOut}
-              onChange={e => setCheckOut(e.target.value)}
-              style={{ colorScheme: "dark" }}
-            />
+            <input className="search-date" type="date" value={checkOut} onChange={e => setCheckOut(e.target.value)} style={{ colorScheme: "dark" }} />
             <div className="search-sep" />
-            <select
-              style={{ background: "transparent", border: "none", outline: "none", color: "rgba(255,255,255,0.5)", fontFamily: "'DM Sans', sans-serif", fontSize: 13, padding: "20px 16px", cursor: "pointer", width: 100, flexShrink: 0 }}
-              onChange={e => setGuestsInput(e.target.value)}
-            >
-              <option value="" style={{ background: "#111" }}>{isHindi ? "मेहमान" : "Guests"}</option>
-              {[1,2,3,4,5,6,7,8,9,10].map(n => (
-                <option key={n} value={n} style={{ background: "#111" }}>{n} {isHindi ? "मेहमान" : `guest${n > 1 ? "s" : ""}`}</option>
-              ))}
+            <select style={{ background: "transparent", border: "none", outline: "none", color: "rgba(255,255,255,0.5)", fontFamily: "'DM Sans', sans-serif", fontSize: 13, padding: "20px 16px", cursor: "pointer", width: 100, flexShrink: 0 }}>
+              <option value="" style={{ background: "#111" }}>Guests</option>
+              {[1,2,3,4,5,6,7,8,9,10].map(n => <option key={n} value={n} style={{ background: "#111" }}>{n} guest{n > 1 ? "s" : ""}</option>)}
             </select>
-            <button className="search-btn" onClick={handleSearch}>🔍</button>
+            <button className="search-btn" onClick={() => scrollTo("properties")}>🔍</button>
           </div>
-
-          {/* Hero dots */}
           <div className="hero-dots fade-up" style={{ animationDelay: "0.9s" }}>
             {heroSlides.map((slide, i) => (
               <button key={i} className="hero-dot" onClick={() => setHeroIndex(i)} style={{ opacity: i === heroIndex ? 1 : 0.35 }}>
                 <div className="hero-dot-bar" style={{ width: i === heroIndex ? 32 : 8, background: i === heroIndex ? "#c9a96e" : "#fff" }} />
-                {i === heroIndex && (
-                  <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 10, color: "#c9a96e", letterSpacing: 2, textTransform: "uppercase" }}>{slide.tag}</span>
-                )}
+                {i === heroIndex && <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 10, color: "#c9a96e", letterSpacing: 2, textTransform: "uppercase" }}>{slide.tag}</span>}
               </button>
             ))}
           </div>
         </div>
-
-        {/* Location indicator */}
         <div style={{ position: "absolute", bottom: 36, right: 56, display: "flex", alignItems: "center", gap: 8 }}>
           <div style={{ width: 6, height: 6, borderRadius: "50%", background: "#c9a96e" }} />
-          <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, letterSpacing: 2, color: "rgba(255,255,255,0.4)", textTransform: "uppercase" }}>
-            {heroSlides[heroIndex].location}
-          </span>
+          <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, letterSpacing: 2, color: "rgba(255,255,255,0.4)", textTransform: "uppercase" }}>{heroSlides[heroIndex].location}</span>
         </div>
       </section>
 
-      <button className="prefs-fab" onClick={() => setShowPrefs(s => !s)} aria-label="Open language and currency settings">⚙️</button>
+      {/* PREFS FAB */}
+      <button className="prefs-fab" onClick={() => setShowPrefs(s => !s)}>⚙️</button>
       {showPrefs && (
         <div className="prefs-card">
           <p className="prefs-title">Language & Currency</p>
           <label className="prefs-label">Language</label>
-          <select className="prefs-select" value={language} onChange={e => updateLanguage(e.target.value as LanguageCode)}>
+          <select className="prefs-select" value={language} onChange={e => setLanguage(e.target.value)}>
             <option value="English">English</option>
             <option value="Hindi">हिंदी</option>
             <option value="Spanish">Español</option>
             <option value="French">Français</option>
           </select>
           <label className="prefs-label">Currency</label>
-          <select className="prefs-select" value={currency} onChange={e => updateCurrency(e.target.value as CurrencyCode)}>
+          <select className="prefs-select" value={currency} onChange={e => setCurrency(e.target.value)}>
             <option value="USD">USD ($)</option>
             <option value="INR">INR (₹)</option>
+            <option value="EUR">EUR (€)</option>
+            <option value="GBP">GBP (£)</option>
           </select>
         </div>
       )}
 
-      {/* ═══ MARQUEE ═══ */}
+      {/* MARQUEE */}
       <div className="marquee-wrap">
         <div className="marquee-inner">
           {["🏖️ Maldives Villas", "⛰️ Swiss Chalets", "🌴 Bali Retreats", "🛕 Santorini Suites", "🌊 Amalfi Coast", "🎿 Aspen Lodges", "🏯 Kyoto Ryokans", "🦁 Safari Glamping",
@@ -399,7 +365,7 @@ export default function Home() {
         </div>
       </div>
 
-      {/* ═══ STATS ═══ */}
+      {/* STATS */}
       <section style={{ padding: "80px 0" }}>
         <div className="section-wrap">
           <div className="stats-grid">
@@ -419,10 +385,10 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ═══ CATEGORIES ═══ */}
+      {/* CATEGORIES */}
       <section style={{ paddingBottom: 72 }}>
         <div className="section-wrap">
-          <span className="section-label">{isHindi ? "प्रकार के अनुसार खोजें" : "Browse by type"}</span>
+          <span className="section-label">Browse by type</span>
           <div className="cat-scroll">
             {categories.map(cat => (
               <button key={cat.label} className={`cat-pill ${activeCategory === cat.label ? "active" : ""}`} onClick={() => setActiveCategory(cat.label)}>
@@ -435,25 +401,19 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ═══ PROPERTIES ═══ */}
+      {/* PROPERTIES */}
       <section id="properties" style={{ paddingBottom: 100 }}>
         <div className="section-wrap">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 44 }}>
             <div>
-              <span className="section-label">{t(language, "featured_stays")}</span>
+              <span className="section-label">Featured Stays</span>
               <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(32px, 4vw, 54px)", fontWeight: 300, lineHeight: 1.1 }}>
-                {search ? (isHindi ? `"${search}" के लिए परिणाम` : `Results for "${search}"`) : (isHindi ? `${activeCategory} में शानदार ठहराव` : `Exceptional ${activeCategory} Properties`)}
+                {search ? `Results for "${search}"` : `Exceptional ${activeCategory} Properties`}
               </h2>
             </div>
-            <button className="btn-outline" style={{ fontSize: 11 }} onClick={() => router.push("/search")}>
-              {isHindi ? "सभी देखें →" : "View All →"}
-            </button>
+            <button className="btn-outline" style={{ fontSize: 11 }} onClick={() => scrollTo("properties")}>View All →</button>
           </div>
-
-          {loading && (
-            <div className="grid-4">{[1,2,3,4,5,6,7,8].map(i => <div key={i} className="skeleton" />)}</div>
-          )}
-
+          {loading && <div className="grid-4">{[1,2,3,4,5,6,7,8].map(i => <div key={i} className="skeleton" />)}</div>}
           {!loading && (
             <div className="grid-4">
               {filtered.map((p, i) => (
@@ -462,9 +422,7 @@ export default function Home() {
                     <div className="prop-card">
                       <div className="prop-img-wrap">
                         {i < 3 && <div className="prop-badge">{i === 0 ? "Top Pick" : i === 1 ? "Superhost" : "New"}</div>}
-                        <button className="heart-btn" onClick={e => { e.preventDefault(); toggleWishlist(p.id); }}>
-                          {wishlist.includes(p.id) ? "❤️" : "🤍"}
-                        </button>
+                        <button className="heart-btn" onClick={e => { e.preventDefault(); toggleWishlist(p.id); }}>{wishlist.includes(p.id) ? "❤️" : "🤍"}</button>
                         <img src={p.image} alt={p.title} className="prop-img" />
                         <div className="prop-img-overlay" />
                         <div className="prop-location">{p.location}</div>
@@ -477,13 +435,13 @@ export default function Home() {
                             <span>{p.rating}</span>
                           </div>
                         </div>
-                        <p className="prop-meta">{p.reviews} {isHindi ? "समीक्षाएँ" : "reviews"} · {isHindi ? "पूरा विला" : "Entire villa"}</p>
+                        <p className="prop-meta">{p.reviews} reviews · Entire villa</p>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
                           <div>
-                            <span className="prop-price">{formatMoney(convertFromUSD(p.price, currency), currency)}</span>
-                            <span className="prop-price-label">{isHindi ? "/रात" : "/night"}</span>
+                            <span className="prop-price">{formatPrice(p.price)}</span>
+                            <span className="prop-price-label">/night</span>
                           </div>
-                          <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.18)" }}>{isHindi ? "लगभग" : "est."} {formatMoney(convertFromUSD(p.price * 5, currency), currency)} / 5 {isHindi ? "रातें" : "nights"}</span>
+                          <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.18)" }}>est. {formatPrice(p.price * 5)} / 5 nights</span>
                         </div>
                       </div>
                     </div>
@@ -492,27 +450,24 @@ export default function Home() {
               ))}
             </div>
           )}
-
           {!loading && filtered.length === 0 && (
             <div style={{ textAlign: "center", padding: "100px 20px" }}>
-              <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 36, marginBottom: 10 }}>{isHindi ? "कोई परिणाम नहीं मिला" : "No results found"}</p>
-              <p style={{ fontFamily: "'DM Sans', sans-serif", color: "rgba(255,255,255,0.3)", fontSize: 14, marginBottom: 24 }}>{isHindi ? "कृपया दूसरा गंतव्य चुनें" : "Try a different destination"}</p>
-              <button className="btn-gold" onClick={() => router.push("/search")}>{isHindi ? "सभी ठहराव देखें →" : "Browse all stays →"}</button>
+              <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 36, marginBottom: 10 }}>No results found</p>
+              <p style={{ fontFamily: "'DM Sans', sans-serif", color: "rgba(255,255,255,0.3)", fontSize: 14 }}>Try a different destination</p>
             </div>
           )}
         </div>
       </section>
 
-      {/* ═══ DESTINATIONS ═══ */}
+      {/* DESTINATIONS */}
       <section id="destinations" style={{ paddingBottom: 100 }}>
         <div className="section-wrap">
-          <span className="section-label">{t(language, "top_destinations")}</span>
+          <span className="section-label">Top Destinations</span>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 40 }}>
             <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(32px, 4vw, 54px)", fontWeight: 300 }}>
-              {t(language, "dream_destinations")}{" "}
-              <em style={{ background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>{t(language, "await")}</em>
+              Dream destinations <em style={{ background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>await</em>
             </h2>
-            <button className="btn-outline" style={{ fontSize: 11 }} onClick={() => router.push("/search")}>{t(language, "explore_all")}</button>
+            <button className="btn-outline" style={{ fontSize: 11 }}>Explore All →</button>
           </div>
           <div className="dest-grid">
             {[
@@ -522,8 +477,7 @@ export default function Home() {
               { city: "Amalfi", country: "Italy", img: "https://images.unsplash.com/photo-1533587851505-d119e13fa0d7?w=600&q=80", span: false, props: "89 stays" },
               { city: "Kyoto", country: "Japan", img: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=600&q=80", span: false, props: "167 stays" },
             ].map(d => (
-              <div key={d.city} className="dest-card" style={{ gridRow: d.span ? "1 / 3" : "auto" }}
-                onClick={() => router.push(`/search?location=${d.city}`)}>
+              <div key={d.city} className="dest-card" style={{ gridRow: d.span ? "1 / 3" : "auto" }}>
                 <img src={d.img} alt={d.city} />
                 <div className="dest-overlay">
                   <p className="dest-country">{d.country}</p>
@@ -536,42 +490,30 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ═══ MAP ═══ */}
+      {/* MAP */}
       <section id="map" style={{ paddingBottom: 100 }}>
         <div className="section-wrap">
-          <span className="section-label">{t(language, "map_explorer")}</span>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 32, gap: 20, flexWrap: "wrap" }}>
-            <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(32px, 4vw, 54px)", fontWeight: 300 }}>
-              {t(language, "explore_stays_by")}{" "}
-              <em style={{ background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>{t(language, "location")}</em>
-            </h2>
-            <button className="btn-outline" style={{ fontSize: 11 }} onClick={() => router.push("/search")}>{t(language, "open_full_search")}</button>
-          </div>
-          <p style={{ fontFamily: "'DM Sans', sans-serif", color: "rgba(255,255,255,0.45)", fontSize: 14, lineHeight: 1.7, marginBottom: 24, maxWidth: 760 }}>
-            Browse your next destination directly on the map. Zoom in to compare neighborhoods and quickly jump to available stays.
-          </p>
-          <div className="map-shell">
-            <iframe
-              title="Vilora's destination map"
-              loading="lazy"
-              allowFullScreen
-              referrerPolicy="no-referrer-when-downgrade"
-              className="map-frame"
-              src="https://maps.google.com/maps?q=luxury%20vacation%20rentals&t=&z=2&ie=UTF8&iwloc=&output=embed"
-            />
+          <span className="section-label">Map Explorer</span>
+          <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(32px, 4vw, 54px)", fontWeight: 300, marginBottom: 32 }}>
+            Explore stays by <em style={{ background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>location</em>
+          </h2>
+          <div style={{ border: "1px solid rgba(201,169,110,0.18)", borderRadius: 24, overflow: "hidden", background: "#0e0e0e" }}>
+            <iframe title="Vilora's destination map" loading="lazy" allowFullScreen referrerPolicy="no-referrer-when-downgrade"
+              style={{ width: "100%", height: 460, border: 0 }}
+              src="https://maps.google.com/maps?q=luxury%20vacation%20rentals&t=&z=2&ie=UTF8&iwloc=&output=embed" />
           </div>
         </div>
       </section>
 
-      {/* ═══ WHY VILORA'S ═══ */}
+      {/* EXPERIENCES / WHY VILORA'S */}
       <section id="experiences" style={{ background: "rgba(201,169,110,0.02)", borderTop: "1px solid rgba(201,169,110,0.07)", borderBottom: "1px solid rgba(201,169,110,0.07)", padding: "100px 0" }}>
         <div className="section-wrap">
           <div className="why-grid">
             <div>
-              <span className="section-label">{t(language, "why_viloras")}</span>
+              <span className="section-label">Why Vilora's</span>
               <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(32px, 4vw, 56px)", fontWeight: 300, lineHeight: 1.1, marginBottom: 28 }}>
-                {t(language, "beyond_ordinary")}<br />
-                <em style={{ background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>{t(language, "hospitality")}</em>
+                Beyond ordinary<br />
+                <em style={{ background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>hospitality</em>
               </h2>
               <p style={{ fontFamily: "'DM Sans', sans-serif", color: "rgba(255,255,255,0.4)", fontSize: 15, lineHeight: 1.85, marginBottom: 36 }}>
                 Every property on Vilora's is personally vetted by our luxury travel experts. We curate only the finest stays — so you travel with complete confidence.
@@ -597,9 +539,7 @@ export default function Home() {
               </div>
               <div className="review-float">
                 <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 9, letterSpacing: 2, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", marginBottom: 10 }}>Guest Review</p>
-                <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 17, lineHeight: 1.6, color: "rgba(255,255,255,0.8)", marginBottom: 14, fontStyle: "italic" }}>
-                  "The most incredible villa I've ever stayed in. Vilora's is pure magic."
-                </p>
+                <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 17, lineHeight: 1.6, color: "rgba(255,255,255,0.8)", marginBottom: 14, fontStyle: "italic" }}>"The most incredible villa I've ever stayed in. Vilora's is pure magic."</p>
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   <div style={{ width: 34, height: 34, borderRadius: "50%", background: "linear-gradient(135deg, #c9a96e, #a07840)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'DM Sans', sans-serif", fontSize: 14, fontWeight: 600, color: "#080808" }}>J</div>
                   <div>
@@ -613,7 +553,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ═══ HOST BANNER ═══ */}
+      {/* HOST BANNER */}
       <section style={{ padding: "100px 0" }}>
         <div className="section-wrap">
           <div className="host-banner">
@@ -621,27 +561,25 @@ export default function Home() {
             <div className="host-overlay" />
             <div className="host-content">
               <div style={{ maxWidth: 580 }}>
-                <span className="section-label">{t(language, "for_property_owners")}</span>
+                <span className="section-label">For Property Owners</span>
                 <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(32px, 4vw, 58px)", fontWeight: 300, lineHeight: 1.1, marginBottom: 18 }}>
-                  {t(language, "turn_property")}<br />
-                  <em style={{ background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>{t(language, "luxury_income_stream")}</em>
+                  Turn your property into a<br />
+                  <em style={{ background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>luxury income stream</em>
                 </h2>
                 <p style={{ fontFamily: "'DM Sans', sans-serif", color: "rgba(255,255,255,0.5)", fontSize: 15, lineHeight: 1.75 }}>
                   Join 50,000+ hosts earning premium rates on Vilora's. Our concierge team handles everything — you just enjoy the income.
                 </p>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                <Link href="/host/create-listing">
-                  <button className="btn-gold" style={{ fontSize: 13, padding: "16px 44px" }}>Start Hosting →</button>
-                </Link>
-                <button className="btn-outline" style={{ fontSize: 13 }} onClick={() => scrollTo("experiences")}>{t(language, "learn_more")}</button>
+                <Link href="/host/create-listing"><button className="btn-gold" style={{ fontSize: 13, padding: "16px 44px" }}>Start Hosting →</button></Link>
+                <button className="btn-outline" style={{ fontSize: 13 }} onClick={() => scrollTo("experiences")}>Learn More</button>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ═══ FOOTER ═══ */}
+      {/* FOOTER */}
       <footer className="footer">
         <div className="footer-grid">
           <div>
@@ -654,31 +592,32 @@ export default function Home() {
             <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.25)", lineHeight: 1.85, maxWidth: 260, marginBottom: 24 }}>
               The world's most curated collection of luxury stays, villas, and unforgettable experiences.
             </p>
-            <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 13, color: "rgba(201,169,110,0.6)", fontStyle: "italic" }}>
-              "The World's Finest Stays"
-            </p>
+            <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 13, color: "rgba(201,169,110,0.6)", fontStyle: "italic" }}>"The World's Finest Stays"</p>
           </div>
-          {[
-            { title: "Discover", links: ["Luxury Villas", "Beachfront Stays", "Mountain Retreats", "City Penthouses", "Unique Stays"] },
-            { title: "Support", links: ["Help Centre", "Safety Info", "Cancellation Policy", "Accessibility"] },
-            { title: "Hosting", links: ["Start Hosting", "Host Resources", "Community", "Responsible Hosting"] },
-            { title: "Vilora's", links: ["About Us", "Newsroom", "Careers", "Investors", "Gift Cards"] },
-          ].map(col => (
+
+          {footerColumns.map(col => (
             <div key={col.title}>
               <p className="footer-col-title">{col.title}</p>
-              {col.links.map(l => <a key={l} href="#" className="footer-link">{l}</a>)}
+              {col.links.map(l => (
+                <Link key={l.label} href={l.href} className="footer-link">{l.label}</Link>
+              ))}
             </div>
           ))}
         </div>
+
         <div className="footer-bottom">
-          <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.18)" }}>
-            © 2026 Vilora's, Inc. All rights reserved.
-          </p>
+          <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.18)" }}>© 2026 Vilora's, Inc. All rights reserved.</p>
           <div style={{ display: "flex", gap: 28, flexWrap: "wrap" }}>
-            {["Privacy Policy", "Terms of Service", "Cookie Settings", `🌐 ${language}`, currency === "INR" ? "₹ INR" : "$ USD"].map(l => (
-              <a key={l} href="#" style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.18)", textDecoration: "none" }}
+            {[
+              { label: "Privacy Policy", href: "/privacy" },
+              { label: "Terms of Service", href: "/terms" },
+              { label: "Cookie Settings", href: "/cookies" },
+              { label: `🌐 ${language}`, href: "#" },
+              { label: currency === "INR" ? "₹ INR" : currency === "EUR" ? "€ EUR" : currency === "GBP" ? "£ GBP" : "$ USD", href: "#" },
+            ].map(l => (
+              <Link key={l.label} href={l.href} style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.18)", textDecoration: "none" }}
                 onMouseEnter={e => e.currentTarget.style.color = "#c9a96e"}
-                onMouseLeave={e => e.currentTarget.style.color = "rgba(255,255,255,0.18)"}>{l}</a>
+                onMouseLeave={e => e.currentTarget.style.color = "rgba(255,255,255,0.18)"}>{l.label}</Link>
             ))}
           </div>
         </div>
