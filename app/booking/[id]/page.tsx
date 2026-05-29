@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import { supabase } from "@/lib/supabase";
+import { convertLegacyPriceToINR, formatINR } from "@/lib/preferences";
 
 type Property = {
   id: number;
@@ -48,6 +49,12 @@ export default function BookingPage() {
     : 0;
 
   const totalPrice = property ? nights * property.price : 0;
+  const serviceFee = Math.round(totalPrice * 0.12);
+  const totalDue = totalPrice + serviceFee;
+  const nightlyPriceINR = property ? convertLegacyPriceToINR(property.price) : 0;
+  const subtotalINR = convertLegacyPriceToINR(totalPrice);
+  const serviceFeeINR = convertLegacyPriceToINR(serviceFee);
+  const totalDueINR = convertLegacyPriceToINR(totalDue);
 
   async function handleBooking() {
     if (!checkIn || !checkOut) return setError("Please select check-in and check-out dates.");
@@ -64,7 +71,7 @@ export default function BookingPage() {
       check_in: checkIn,
       check_out: checkOut,
       guests,
-      total_price: totalPrice,
+      total_price: totalDueINR,
       status: "confirmed",
     });
 
@@ -95,7 +102,7 @@ export default function BookingPage() {
           <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 36, fontWeight: 300, color: "#fff", marginBottom: 12 }}>Booking Confirmed!</h2>
           <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 14, marginBottom: 8 }}>{property.title}</p>
           <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 14, marginBottom: 8 }}>{checkIn} → {checkOut} · {nights} nights · {guests} guests</p>
-          <p style={{ color: "#c9a96e", fontSize: 22, fontFamily: "'Cormorant Garamond', serif", marginBottom: 32 }}>${totalPrice.toLocaleString()} total</p>
+          <p style={{ color: "#c9a96e", fontSize: 22, fontFamily: "'Cormorant Garamond', serif", marginBottom: 32 }}>{formatINR(totalDueINR)} total</p>
           <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
             <button onClick={() => router.push("/dashboard")}
               style={{ background: "linear-gradient(135deg, #c9a96e, #a07840)", color: "#080808", border: "none", borderRadius: 40, padding: "12px 28px", fontSize: 13, fontWeight: 600, cursor: "pointer", letterSpacing: 1, textTransform: "uppercase" }}>
@@ -141,7 +148,7 @@ export default function BookingPage() {
             <div style={{ display: "flex", gap: 24, padding: "20px 0", borderTop: "1px solid rgba(255,255,255,0.06)", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
               <div>
                 <p style={{ fontSize: 11, letterSpacing: 2, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", marginBottom: 4 }}>Price</p>
-                <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 28, color: "#c9a96e" }}>${property.price}<span style={{ fontSize: 13, color: "rgba(255,255,255,0.3)" }}>/night</span></p>
+                <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 28, color: "#c9a96e" }}>{formatINR(nightlyPriceINR)}<span style={{ fontSize: 13, color: "rgba(255,255,255,0.3)" }}>/night</span></p>
               </div>
               <div>
                 <p style={{ fontSize: 11, letterSpacing: 2, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", marginBottom: 4 }}>Rating</p>
@@ -179,16 +186,16 @@ export default function BookingPage() {
             {nights > 0 && (
               <div style={{ background: "#161616", borderRadius: 16, padding: "20px", marginBottom: 24 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
-                  <span style={{ color: "rgba(255,255,255,0.4)", fontSize: 14 }}>${property.price} × {nights} nights</span>
-                  <span style={{ color: "#fff", fontSize: 14 }}>${(property.price * nights).toLocaleString()}</span>
+                  <span style={{ color: "rgba(255,255,255,0.4)", fontSize: 14 }}>{formatINR(nightlyPriceINR)} x {nights} nights</span>
+                  <span style={{ color: "#fff", fontSize: 14 }}>{formatINR(subtotalINR)}</span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
                   <span style={{ color: "rgba(255,255,255,0.4)", fontSize: 14 }}>Service fee</span>
-                  <span style={{ color: "#fff", fontSize: 14 }}>${Math.round(totalPrice * 0.12).toLocaleString()}</span>
+                  <span style={{ color: "#fff", fontSize: 14 }}>{formatINR(serviceFeeINR)}</span>
                 </div>
                 <div style={{ borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: 12, display: "flex", justifyContent: "space-between" }}>
                   <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18 }}>Total</span>
-                  <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 22, color: "#c9a96e" }}>${(totalPrice + Math.round(totalPrice * 0.12)).toLocaleString()}</span>
+                  <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 22, color: "#c9a96e" }}>{formatINR(totalDueINR)}</span>
                 </div>
               </div>
             )}

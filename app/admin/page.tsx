@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useUser, UserButton } from "@clerk/nextjs";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
+import { convertLegacyPriceToINR, formatINR } from "@/lib/preferences";
 
 interface Booking {
   id: number;
@@ -272,7 +273,7 @@ async function checkAdmin() {
             </div>
             <div style={{ background: "rgba(201,169,110,0.06)", border: "1px solid rgba(201,169,110,0.15)", borderRadius: 10, padding: "8px 12px", textAlign: "center" }}>
               <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 10, letterSpacing: 1, color: "rgba(201,169,110,0.7)", textTransform: "uppercase" }}>Total Revenue</p>
-              <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 22, fontWeight: 500, color: "#c9a96e" }}>${totalRevenue.toLocaleString()}</p>
+              <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 22, fontWeight: 500, color: "#c9a96e" }}>{formatINR(totalRevenue)}</p>
             </div>
           </div>
 
@@ -325,7 +326,7 @@ async function checkAdmin() {
 
               <div className="stats-grid">
                 {[
-                  { icon: "💰", num: `$${totalRevenue.toLocaleString()}`, label: "Total Revenue", sub: `${confirmedBookings.length} confirmed` },
+                  { icon: "💰", num: `${formatINR(totalRevenue)}`, label: "Total Revenue", sub: `${confirmedBookings.length} confirmed` },
                   { icon: "📅", num: totalBookings, label: "Total Bookings", sub: `${pendingBookings.length} pending` },
                   { icon: "👥", num: uniqueUsers, label: "Unique Guests", sub: "all time" },
                   { icon: "⭐", num: avgRating, label: "Avg Rating", sub: `${reviews.length} reviews` },
@@ -354,7 +355,7 @@ async function checkAdmin() {
                       <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 15 }}>{propertyNames[b.property_id]?.split(" ").slice(0, 2).join(" ")}</span>
                       <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.5)" }}>{b.user_email?.split("@")[0]}</span>
                       <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.4)" }}>{formatDate(b.check_in)}</span>
-                      <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 16 }} className="gold">${b.total_price.toLocaleString()}</span>
+                      <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 16 }} className="gold">{formatINR(b.total_price)}</span>
                       <span className={`status-badge status-${b.status}`}>{b.status}</span>
                       <div style={{ display: "flex", gap: 6 }}>
                         {b.status === "pending" && <>
@@ -378,7 +379,7 @@ async function checkAdmin() {
                         <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 16, marginBottom: 3 }}>{propertyNames[s.id]}</p>
                         <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.3)" }}>{s.bookings} bookings · ★ {s.rating}</p>
                       </div>
-                      <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 22, fontWeight: 500 }} className="gold">${s.revenue.toLocaleString()}</p>
+                      <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 22, fontWeight: 500 }} className="gold">{formatINR(s.revenue)}</p>
                     </div>
                   ))}
                 </div>
@@ -418,7 +419,7 @@ async function checkAdmin() {
                     <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.4)" }}>{formatDate(b.check_in)}</span>
                     <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.6)", textAlign: "center" }}>{b.guests}</span>
                     <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.6)", textAlign: "center" }}>{getNights(b.check_in, b.check_out)}</span>
-                    <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18 }} className="gold">${b.total_price.toLocaleString()}</span>
+                    <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18 }} className="gold">{formatINR(b.total_price)}</span>
                     <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
                       <span className={`status-badge status-${b.status}`}>{b.status}</span>
                       {b.status === "pending" && <>
@@ -453,11 +454,11 @@ async function checkAdmin() {
                     <img src={propertyImages[s.id]} alt={propertyNames[s.id]} style={{ width: "100%", height: 160, objectFit: "cover", display: "block" }} />
                     <div style={{ padding: "18px 20px" }}>
                       <h3 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 20, marginBottom: 4 }}>{propertyNames[s.id]}</h3>
-                      <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.35)", marginBottom: 14 }}>${propertyPrices[s.id]}/night</p>
+                      <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.35)", marginBottom: 14 }}>{formatINR(convertLegacyPriceToINR(propertyPrices[s.id]))}/night</p>
                       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 8, marginBottom: 14 }}>
                         {[
                           { label: "Bookings", value: s.bookings },
-                          { label: "Revenue", value: `$${s.revenue.toLocaleString()}` },
+                          { label: "Revenue", value: formatINR(s.revenue) },
                           { label: "Rating", value: `★${s.rating}` },
                           { label: "Reviews", value: s.reviews },
                         ].map(stat => (
@@ -487,8 +488,8 @@ async function checkAdmin() {
 
               <div className="stats-grid" style={{ marginBottom: 32 }}>
                 {[
-                  { label: "Total Revenue", value: `$${totalRevenue.toLocaleString()}` },
-                  { label: "Avg Booking Value", value: confirmedBookings.length > 0 ? `$${Math.round(totalRevenue / confirmedBookings.length).toLocaleString()}` : "$0" },
+                  { label: "Total Revenue", value: `${formatINR(totalRevenue)}` },
+                  { label: "Avg Booking Value", value: confirmedBookings.length > 0 ? formatINR(Math.round(totalRevenue / confirmedBookings.length)) : formatINR(0) },
                   { label: "Conversion Rate", value: totalBookings > 0 ? `${Math.round((confirmedBookings.length / totalBookings) * 100)}%` : "0%" },
                   { label: "Cancellation Rate", value: totalBookings > 0 ? `${Math.round((cancelledBookings.length / totalBookings) * 100)}%` : "0%" },
                 ].map(s => (
@@ -505,7 +506,7 @@ async function checkAdmin() {
                 <div style={{ display: "flex", alignItems: "flex-end", gap: 8, height: 140 }}>
                   {monthlyRevenue.map(m => (
                     <div key={m.month} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, height: "100%" }}>
-                      <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 9, color: "rgba(255,255,255,0.3)" }}>{m.amount > 0 ? `$${(m.amount/1000).toFixed(1)}k` : ""}</span>
+                      <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 9, color: "rgba(255,255,255,0.3)" }}>{m.amount > 0 ? formatINR(m.amount) : ""}</span>
                       <div style={{ flex: 1, width: "100%", display: "flex", alignItems: "flex-end" }}>
                         <div className="chart-bar" style={{ width: "100%", height: `${Math.max(4, (m.amount / maxRevenue) * 100)}%` }} />
                       </div>
@@ -589,7 +590,7 @@ async function checkAdmin() {
                     <div key={email} className="table-row" style={{ gridTemplateColumns: "2fr 1fr 1fr 1fr 1fr" }}>
                       <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.7)" }}>{email}</span>
                       <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.5)", textAlign: "center" }}>{userBookings.length}</span>
-                      <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 16 }} className="gold">${userSpent.toLocaleString()}</span>
+                      <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 16 }} className="gold">{formatINR(userSpent)}</span>
                       <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.5)", textAlign: "center" }}>{userReviews}</span>
                       <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.3)" }}>{lastBooking ? formatDate(lastBooking) : "—"}</span>
                     </div>

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useUser, UserButton } from "@clerk/nextjs";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
+import { formatINR } from "@/lib/preferences";
 
 interface Booking {
   id: number;
@@ -353,7 +354,7 @@ export default function GuestDashboard() {
               { label: "Total bookings", value: bookings.length },
               { label: "Upcoming trips", value: upcomingCount },
               { label: "Completed stays", value: completedCount },
-              { label: "Total spent", value: `$${totalSpent.toLocaleString()}` },
+              { label: "Total spent", value: formatINR(totalSpent) },
             ].map(s => (
               <div key={s.label} style={{ display: "flex", justifyContent: "space-between", padding: "10px 0", borderBottom: "1px solid rgba(255,255,255,0.04)", fontFamily: "'DM Sans', sans-serif" }}>
                 <span style={{ fontSize: 13, color: "rgba(255,255,255,0.35)" }}>{s.label}</span>
@@ -376,7 +377,7 @@ export default function GuestDashboard() {
                 {[
                   { icon: "✈️", num: bookings.length, label: "Total Bookings" },
                   { icon: "⏳", num: upcomingCount, label: "Upcoming Trips" },
-                  { icon: "💰", num: `$${totalSpent.toLocaleString()}`, label: "Total Spent" },
+                  { icon: "💰", num: formatINR(totalSpent), label: "Total Spent" },
                 ].map(s => (
                   <div key={s.label} className="stat-card">
                     <div style={{ fontSize: 24, marginBottom: 8 }}>{s.icon}</div>
@@ -441,7 +442,7 @@ export default function GuestDashboard() {
                         </div>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
                           <div>
-                            <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 24, fontWeight: 500 }} className="gold">${b.total_price.toLocaleString()}</span>
+                            <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 24, fontWeight: 500 }} className="gold">{formatINR(b.total_price)}</span>
                             <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.3)", marginLeft: 6 }}>total</span>
                           </div>
                           <div style={{ display: "flex", gap: 8 }}>
@@ -496,14 +497,14 @@ export default function GuestDashboard() {
                         </div>
                       </div>
                       <div style={{ textAlign: "right" }}>
-                        <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 22, fontWeight: 500 }} className="gold">${b.total_price.toLocaleString()}</div>
+                        <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 22, fontWeight: 500 }} className="gold">{formatINR(b.total_price)}</div>
                         <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "#7dcf7d", marginTop: 3 }}>✅ Paid via Razorpay</div>
                       </div>
                     </div>
                   ))}
                   <div style={{ background: "rgba(201,169,110,0.05)", border: "1px solid rgba(201,169,110,0.15)", borderRadius: 14, padding: "18px 22px", display: "flex", justifyContent: "space-between" }}>
                     <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 14, color: "rgba(255,255,255,0.5)" }}>Total spent on Vilora's</span>
-                    <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 24, fontWeight: 500 }} className="gold">${totalSpent.toLocaleString()}</span>
+                    <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 24, fontWeight: 500 }} className="gold">{formatINR(totalSpent)}</span>
                   </div>
                 </>
               )}

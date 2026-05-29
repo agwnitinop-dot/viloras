@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useUser, SignInButton } from "@clerk/nextjs";
 import { supabase } from "@/lib/supabase";
-import { convertFromUSD, formatMoney, readCurrencyPreference, readLanguagePreference, subscribeToPreferenceChanges, type CurrencyCode } from "@/lib/preferences";
+import { convertLegacyPriceToINR, formatINR, formatMoney, readCurrencyPreference, readLanguagePreference, subscribeToPreferenceChanges, type CurrencyCode } from "@/lib/preferences";
 
 declare global {
   interface Window { Razorpay: any; }
@@ -251,7 +251,7 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
   const [bookingSuccess, setBookingSuccess] = useState(false);
   const [paymentId, setPaymentId] = useState("");
   const [mapMode, setMapMode] = useState<"roadmap" | "satellite">("roadmap");
-  const [currency, setCurrency] = useState<CurrencyCode>("USD");
+  const [currency, setCurrency] = useState<CurrencyCode>("INR");
   const [language, setLanguage] = useState("English");
 
   const today = new Date().toISOString().split("T")[0];
@@ -265,12 +265,12 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
   const mapQuery = encodeURIComponent(`${property.title}, ${property.location}`);
   const embedMapUrl = `https://maps.google.com/maps?q=${mapQuery}&t=${mapMode === "satellite" ? "k" : "m"}&z=13&ie=UTF8&iwloc=&output=embed`;
   const directionsUrl = `https://www.google.com/maps/search/?api=1&query=${mapQuery}`;
-  const totalINR = Math.round(total * 83);
-  const unitPriceDisplay = formatMoney(convertFromUSD(property.price, currency), currency);
-  const subtotalDisplay = formatMoney(convertFromUSD(subtotal, currency), currency);
-  const cleaningFeeDisplay = formatMoney(convertFromUSD(cleaningFee, currency), currency);
-  const serviceFeeDisplay = formatMoney(convertFromUSD(serviceFee, currency), currency);
-  const totalDisplay = formatMoney(convertFromUSD(total, currency), currency);
+  const totalINR = convertLegacyPriceToINR(total);
+  const unitPriceDisplay = formatMoney(convertLegacyPriceToINR(property.price, currency), currency);
+  const subtotalDisplay = formatMoney(convertLegacyPriceToINR(subtotal, currency), currency);
+  const cleaningFeeDisplay = formatMoney(convertLegacyPriceToINR(cleaningFee, currency), currency);
+  const serviceFeeDisplay = formatMoney(convertLegacyPriceToINR(serviceFee, currency), currency);
+  const totalDisplay = formatMoney(convertLegacyPriceToINR(total, currency), currency);
 
   useEffect(() => {
     const syncPreferences = () => {
@@ -342,7 +342,7 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
       check_in: checkIn,
       check_out: checkOut,
       guests,
-      total_price: total,
+      total_price: totalINR,
       status: "confirmed",
     });
     if (error) {
@@ -363,7 +363,7 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
           <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 36, fontWeight: 300, color: "#fff", marginBottom: 10 }}>Payment Successful!</h2>
           <p style={{ color: "rgba(255,255,255,0.4)", fontFamily: "'DM Sans', sans-serif", fontSize: 14, marginBottom: 6 }}>{property.title}</p>
           <p style={{ color: "rgba(255,255,255,0.4)", fontFamily: "'DM Sans', sans-serif", fontSize: 14, marginBottom: 6 }}>{checkIn} → {checkOut} · {nights} nights · {guests} guest{guests > 1 ? "s" : ""}</p>
-          <p style={{ color: "#c9a96e", fontFamily: "'Cormorant Garamond', serif", fontSize: 26, marginBottom: 8 }}>₹{totalINR.toLocaleString()} paid</p>
+          <p style={{ color: "#c9a96e", fontFamily: "'Cormorant Garamond', serif", fontSize: 26, marginBottom: 8 }}>{formatINR(totalINR)} paid</p>
           {paymentId && <p style={{ color: "rgba(255,255,255,0.2)", fontFamily: "'DM Sans', sans-serif", fontSize: 11, marginBottom: 32, letterSpacing: 1 }}>Payment ID: {paymentId}</p>}
           <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
             <button onClick={() => router.push("/dashboard")}
@@ -525,15 +525,13 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
               <span style={{ color: "rgba(255,255,255,0.8)" }}>{serviceFeeDisplay}</span>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", padding: "16px 0 0", fontFamily: "'DM Sans', sans-serif", fontSize: 16, fontWeight: 600 }}>
-              <span>Total ({currency})</span>
+              <span>Total (INR)</span>
               <span style={{ color: "#c9a96e" }}>{totalDisplay}</span>
             </div>
-            <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.25)", textAlign: "right", marginTop: 4 }}>≈ ₹{totalINR.toLocaleString()} INR</p>
-
             <button className="pay-btn" onClick={handleRazorpayPayment} disabled={bookingLoading}>
               {bookingLoading
                 ? <div style={{ width: 16, height: 16, border: "2px solid #080808", borderTopColor: "transparent", borderRadius: "50%", animation: "spin 0.8s linear infinite" }} />
-                : <>💳 Pay ₹{totalINR.toLocaleString()} via Razorpay</>}
+                : <>💳 Pay {formatINR(totalINR)} via Razorpay</>}
             </button>
             <button className="cancel-btn" onClick={() => setShowPaymentModal(false)}>Cancel</button>
 
@@ -805,7 +803,6 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
                 <span>Total before taxes</span>
                 <span className="gold">{totalDisplay}</span>
               </div>
-              <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.2)", textAlign: "right", marginTop: 6 }}>≈ ₹{totalINR.toLocaleString()} INR</p>
             </div>
           </div>
 
@@ -841,7 +838,7 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
           <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.2)", marginLeft: 8 }}>© 2026 Vilora's, Inc.</span>
         </div>
         <div style={{ display: "flex", gap: 24 }}>
-          {["Privacy", "Terms", "Sitemap", `🌐 ${language}`, currency === "INR" ? "₹ INR" : "$ USD"].map(l => (
+          {["Privacy", "Terms", "Sitemap", `🌐 ${language}`, "₹ INR"].map(l => (
             <a key={l} href="#" style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.2)", textDecoration: "none" }}
               onMouseEnter={e => e.currentTarget.style.color = "#c9a96e"}
               onMouseLeave={e => e.currentTarget.style.color = "rgba(255,255,255,0.2)"}>{l}</a>

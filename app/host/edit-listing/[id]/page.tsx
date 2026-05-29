@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
+import { convertINRToLegacyPrice, convertLegacyPriceToINR } from "@/lib/preferences";
 
 export default function EditListing({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -35,7 +36,7 @@ export default function EditListing({ params }: { params: Promise<{ id: string }
           title: data.title || "",
           description: data.description || "",
           location: data.location || "",
-          price: data.price || "",
+          price: data.price ? String(convertLegacyPriceToINR(data.price)) : "",
           guests: data.guests || 2,
           bedrooms: data.bedrooms || 1,
           beds: data.beds || 1,
@@ -55,7 +56,7 @@ export default function EditListing({ params }: { params: Promise<{ id: string }
         title: form.title,
         description: form.description,
         location: form.location,
-        price: parseInt(form.price),
+        price: convertINRToLegacyPrice(parseInt(form.price) || 0),
         guests: form.guests,
         bedrooms: form.bedrooms,
         beds: form.beds,
@@ -122,8 +123,8 @@ export default function EditListing({ params }: { params: Promise<{ id: string }
         <input className="input-field" type="text" value={form.location} onChange={e => update("location", e.target.value)} placeholder="e.g. Mumbai, India" />
 
         {/* Price */}
-        <label className="input-label">Price per night ($)</label>
-        <input className="input-field" type="number" value={form.price} onChange={e => update("price", e.target.value)} placeholder="e.g. 150" />
+        <label className="input-label">Price per night (INR)</label>
+        <input className="input-field" type="number" value={form.price} onChange={e => update("price", e.target.value)} placeholder="e.g. 15000" />
 
         {/* Counters */}
         <div style={{ background: "#0d0d0d", border: "1px solid rgba(201,169,110,0.1)", borderRadius: 14, marginBottom: 28 }}>

@@ -112,7 +112,7 @@ export default function PropertyCard({
               {/* TOTAL */}
               <div className="flex justify-between text-sm mt-2">
                 <span className="text-gray-400">Total</span>
-                <span className="font-bold">$240</span>
+                <span className="font-bold">₹20,000</span>
               </div>
 
               {/* BUTTON */}

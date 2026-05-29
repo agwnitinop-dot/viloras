@@ -4,7 +4,7 @@ import { useState, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
-import { convertFromUSD, formatMoney, readCurrencyPreference, readLanguagePreference, subscribeToPreferenceChanges, type CurrencyCode } from "@/lib/preferences";
+import { convertLegacyPriceToINR, formatINR, formatMoney, readCurrencyPreference, readLanguagePreference, subscribeToPreferenceChanges, type CurrencyCode } from "@/lib/preferences";
 
 type Property = {
   id: number;
@@ -39,14 +39,14 @@ function SearchContent() {
 
   // Filter state
   const [minPrice, setMinPrice] = useState(0);
-  const [maxPrice, setMaxPrice] = useState(2000);
+  const [maxPrice, setMaxPrice] = useState(convertLegacyPriceToINR(2000));
   const [minRating, setMinRating] = useState(0);
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
   const [sortBy, setSortBy] = useState("recommended");
   const [instantBook, setInstantBook] = useState(false);
   const [superhost, setSuperhost] = useState(false);
-  const [currency, setCurrency] = useState<CurrencyCode>("USD");
+  const [currency, setCurrency] = useState<CurrencyCode>("INR");
   const [language, setLanguage] = useState("English");
   const isHindi = language.toLowerCase().includes("hindi");
 
@@ -90,7 +90,10 @@ function SearchContent() {
     }
 
     // Price filter
-    result = result.filter(p => p.price >= minPrice && p.price <= maxPrice);
+    result = result.filter(p => {
+      const priceINR = convertLegacyPriceToINR(p.price);
+      return priceINR >= minPrice && priceINR <= maxPrice;
+    });
 
     // Rating filter
     if (minRating > 0) {
@@ -130,7 +133,7 @@ function SearchContent() {
 
   const clearFilters = () => {
     setMinPrice(0);
-    setMaxPrice(2000);
+    setMaxPrice(convertLegacyPriceToINR(2000));
     setMinRating(0);
     setSelectedTypes([]);
     setSelectedAmenities([]);
@@ -140,7 +143,7 @@ function SearchContent() {
   };
 
   const activeFilterCount = [
-    minPrice > 0 || maxPrice < 2000,
+    minPrice > 0 || maxPrice < convertLegacyPriceToINR(2000),
     minRating > 0,
     selectedTypes.length > 0,
     selectedAmenities.length > 0,
@@ -316,9 +319,9 @@ function SearchContent() {
 
         {/* Price quick filters */}
         {[
-          { label: "Under $200", min: 0, max: 200 },
-          { label: "$200-$500", min: 200, max: 500 },
-          { label: "$500+", min: 500, max: 2000 },
+          { label: `Under ${formatINR(convertLegacyPriceToINR(200))}`, min: 0, max: convertLegacyPriceToINR(200) },
+          { label: `${formatINR(convertLegacyPriceToINR(200))}-${formatINR(convertLegacyPriceToINR(500))}`, min: convertLegacyPriceToINR(200), max: convertLegacyPriceToINR(500) },
+          { label: `${formatINR(convertLegacyPriceToINR(500))}+`, min: convertLegacyPriceToINR(500), max: convertLegacyPriceToINR(2000) },
         ].map(p => (
           <button key={p.label} className={`filter-chip ${minPrice === p.min && maxPrice === p.max ? "active" : ""}`}
             onClick={() => { setMinPrice(p.min); setMaxPrice(p.max); }}>
@@ -368,16 +371,16 @@ function SearchContent() {
           <div className="price-range">
             <div>
               <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 10, color: "rgba(255,255,255,0.3)", marginBottom: 6, letterSpacing: 1 }}>MIN</div>
-              <input className="price-input" type="number" value={minPrice} onChange={e => setMinPrice(Number(e.target.value))} placeholder="$0" min={0} max={maxPrice} />
+              <input className="price-input" type="number" value={minPrice} onChange={e => setMinPrice(Number(e.target.value))} placeholder="₹0" min={0} max={maxPrice} />
             </div>
             <div>
               <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 10, color: "rgba(255,255,255,0.3)", marginBottom: 6, letterSpacing: 1 }}>MAX</div>
-              <input className="price-input" type="number" value={maxPrice} onChange={e => setMaxPrice(Number(e.target.value))} placeholder="$2000" min={minPrice} max={10000} />
+              <input className="price-input" type="number" value={maxPrice} onChange={e => setMaxPrice(Number(e.target.value))} placeholder="₹1,66,000" min={minPrice} max={convertLegacyPriceToINR(10000)} />
             </div>
           </div>
-          <input type="range" className="range-slider" min={0} max={2000} value={maxPrice} onChange={e => setMaxPrice(Number(e.target.value))} style={{ marginTop: 14, width: "100%" }} />
+          <input type="range" className="range-slider" min={0} max={convertLegacyPriceToINR(2000)} value={maxPrice} onChange={e => setMaxPrice(Number(e.target.value))} style={{ marginTop: 14, width: "100%" }} />
           <div style={{ display: "flex", justifyContent: "space-between", fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.3)", marginTop: 4 }}>
-            <span>$0</span><span style={{ color: "#c9a96e" }}>${maxPrice.toLocaleString()}</span><span>$2000+</span>
+            <span>₹0</span><span style={{ color: "#c9a96e" }}>{formatINR(maxPrice)}</span><span>{formatINR(convertLegacyPriceToINR(2000))}+</span>
           </div>
         </div>
 
@@ -503,8 +506,8 @@ function SearchContent() {
                     </div>
                     <p className="prop-meta">{p.reviews} {isHindi ? "समीक्षाएँ" : "reviews"} · {isHindi ? "पूरा विला" : "Entire villa"}</p>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-                      <span className="prop-price gold">{formatMoney(convertFromUSD(p.price, currency), currency)}<span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.3)", WebkitTextFillColor: "rgba(255,255,255,0.3)" }}>{isHindi ? "/रात" : "/night"}</span></span>
-                      <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.2)" }}>{isHindi ? "लगभग" : "est."} {formatMoney(convertFromUSD(p.price * 5, currency), currency)}/5 {isHindi ? "रातें" : "nights"}</span>
+                      <span className="prop-price gold">{formatMoney(convertLegacyPriceToINR(p.price, currency), currency)}<span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.3)", WebkitTextFillColor: "rgba(255,255,255,0.3)" }}>{isHindi ? "/रात" : "/night"}</span></span>
+                      <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.2)" }}>{isHindi ? "लगभग" : "est."} {formatMoney(convertLegacyPriceToINR(p.price * 5, currency), currency)}/5 {isHindi ? "रातें" : "nights"}</span>
                     </div>
                   </div>
                 </div>
@@ -533,7 +536,7 @@ function SearchContent() {
                     </div>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                       <div>
-                        <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, fontWeight: 500, background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>{formatMoney(convertFromUSD(p.price, currency), currency)}</span>
+                        <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, fontWeight: 500, background: "linear-gradient(135deg, #c9a96e, #f0d898)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>{formatMoney(convertLegacyPriceToINR(p.price, currency), currency)}</span>
                         <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.3)" }}> {isHindi ? "/रात" : "/night"}</span>
                       </div>
                       <div style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: "'DM Sans', sans-serif", fontSize: 13 }}>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useAuth, useUser, SignInButton, SignUpButton, UserButton } from "@clerk/nextjs";
+import { convertLegacyPriceToINR, formatINR } from "@/lib/preferences";
 
 const categories = [
   { icon: "🏖️", label: "Beachfront", count: "2,847" },
@@ -95,7 +96,7 @@ export default function Home() {
   const [heroIndex, setHeroIndex] = useState(0);
   const [scrolled, setScrolled] = useState(false);
   const [showPrefs, setShowPrefs] = useState(false);
-  const [currency, setCurrency] = useState("USD");
+  const [currency, setCurrency] = useState("INR");
   const [language, setLanguage] = useState("English");
 
   useEffect(() => {
@@ -132,9 +133,8 @@ export default function Home() {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
   }
 
-  function formatPrice(usd: number) {
-    if (currency === "INR") return `₹${(usd * 83).toLocaleString("en-IN")}`;
-    return `$${usd.toLocaleString()}`;
+  function formatPrice(price: number) {
+    return formatINR(convertLegacyPriceToINR(price));
   }
 
   return (
@@ -348,10 +348,7 @@ export default function Home() {
           </select>
           <label className="prefs-label">Currency</label>
           <select className="prefs-select" value={currency} onChange={e => setCurrency(e.target.value)}>
-            <option value="USD">USD ($)</option>
             <option value="INR">INR (₹)</option>
-            <option value="EUR">EUR (€)</option>
-            <option value="GBP">GBP (£)</option>
           </select>
         </div>
       )}
@@ -614,7 +611,7 @@ export default function Home() {
               { label: "Terms of Service", href: "/terms" },
               { label: "Cookie Settings", href: "/cookies" },
               { label: `🌐 ${language}`, href: "#" },
-              { label: currency === "INR" ? "₹ INR" : currency === "EUR" ? "€ EUR" : currency === "GBP" ? "£ GBP" : "$ USD", href: "#" },
+              { label: "₹ INR", href: "#" },
             ].map(l => (
               <Link key={l.label} href={l.href} style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.18)", textDecoration: "none" }}
                 onMouseEnter={e => e.currentTarget.style.color = "#c9a96e"}

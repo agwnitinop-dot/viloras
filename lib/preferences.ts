@@ -1,5 +1,6 @@
-export type CurrencyCode = "USD" | "INR";
+export type CurrencyCode = "INR";
 export type LanguageCode = "English" | "Hindi" | "Spanish" | "French";
+export const LEGACY_PRICE_TO_INR_RATE = 83;
 
 function safeReadStorage(keys: string[]): string | null {
   if (typeof window === "undefined") return null;
@@ -11,10 +12,7 @@ function safeReadStorage(keys: string[]): string | null {
 }
 
 export function readCurrencyPreference(): CurrencyCode {
-  const raw = safeReadStorage(["preferredCurrency", "selectedCurrency", "currency"]);
-  const normalized = raw?.toLowerCase().trim() || "";
-  if (normalized.includes("inr") || normalized.includes("₹") || normalized.includes("rupee")) return "INR";
-  return "USD";
+  return "INR";
 }
 
 export function readLanguagePreference(): LanguageCode {
@@ -27,12 +25,16 @@ export function readLanguagePreference(): LanguageCode {
   return "English";
 }
 
-export function formatMoney(amount: number, currency: CurrencyCode): string {
-  return new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", {
+export function formatMoney(amount: number, _currency: CurrencyCode = "INR"): string {
+  return new Intl.NumberFormat("en-IN", {
     style: "currency",
-    currency,
+    currency: "INR",
     maximumFractionDigits: 0,
   }).format(amount);
+}
+
+export function formatINR(amount: number): string {
+  return formatMoney(amount, "INR");
 }
 
 const I18N: Record<LanguageCode, Record<string, string>> = {
@@ -74,9 +76,12 @@ export function t(language: LanguageCode, key: string): string {
   return I18N[language]?.[key] || I18N.English[key] || key;
 }
 
-export function convertFromUSD(amount: number, currency: CurrencyCode): number {
-  if (currency === "INR") return Math.round(amount * 83);
-  return amount;
+export function convertLegacyPriceToINR(amount: number, _currency: CurrencyCode = "INR"): number {
+  return Math.round(amount * LEGACY_PRICE_TO_INR_RATE);
+}
+
+export function convertINRToLegacyPrice(amount: number): number {
+  return Math.round(amount / LEGACY_PRICE_TO_INR_RATE);
 }
 
 export function subscribeToPreferenceChanges(onChange: () => void): () => void {

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useUser, UserButton } from "@clerk/nextjs";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
+import { convertLegacyPriceToINR, formatINR } from "@/lib/preferences";
 
 interface Booking {
   id: number;
@@ -244,7 +245,7 @@ export default function HostDashboard() {
                 {actionBooking.guests} guests · {getNights(actionBooking.check_in, actionBooking.check_out)} nights
               </p>
               <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 22, color: "#c9a96e", marginTop: 8 }}>
-                ${actionBooking.total_price.toLocaleString()}
+                {formatINR(actionBooking.total_price)}
               </p>
             </div>
             <div style={{ display: "flex", gap: 12 }}>
@@ -325,7 +326,7 @@ export default function HostDashboard() {
               { label: "Total bookings", value: totalBookings },
               { label: "Confirmed", value: confirmedBookings.length },
               { label: "Avg rating", value: `${avgRating} ★` },
-              { label: "Total earned", value: `$${totalEarnings.toLocaleString()}` },
+              { label: "Total earned", value: formatINR(totalEarnings) },
             ].map(s => (
               <div key={s.label} style={{ display: "flex", justifyContent: "space-between", padding: "9px 0", borderBottom: "1px solid rgba(255,255,255,0.04)", fontFamily: "'DM Sans', sans-serif" }}>
                 <span style={{ fontSize: 12, color: "rgba(255,255,255,0.35)" }}>{s.label}</span>
@@ -348,7 +349,7 @@ export default function HostDashboard() {
 
               <div className="stats-grid">
                 {[
-                  { icon: "💰", num: `$${totalEarnings.toLocaleString()}`, label: "Total Earnings" },
+                  { icon: "💰", num: formatINR(totalEarnings), label: "Total Earnings" },
                   { icon: "📅", num: totalBookings, label: "Total Bookings" },
                   { icon: "🏠", num: activeListingsCount, label: "Active Listings" },
                   { icon: "⭐", num: avgRating, label: "Avg Rating" },
@@ -368,12 +369,12 @@ export default function HostDashboard() {
                     <span className="section-label" style={{ display: "block", marginBottom: 4 }}>Earnings Overview</span>
                     <h3 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 24, fontWeight: 400 }}>Last 6 months</h3>
                   </div>
-                  <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 28, fontWeight: 500 }} className="gold">${totalEarnings.toLocaleString()}</span>
+                  <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 28, fontWeight: 500 }} className="gold">{formatINR(totalEarnings)}</span>
                 </div>
                 <div className="chart-bars">
                   {monthlyEarnings.map(e => (
                     <div key={e.month} className="chart-bar-wrap">
-                      <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 10, color: "#c9a96e" }}>${(e.amount / 1000).toFixed(1)}k</div>
+                      <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 10, color: "#c9a96e" }}>{formatINR(e.amount)}</div>
                       <div className="chart-bar" style={{ height: `${(e.amount / maxEarning) * 100}%` }} />
                       <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.3)" }}>{e.month}</div>
                     </div>
@@ -397,7 +398,7 @@ export default function HostDashboard() {
                           {formatDate(b.check_in)} → {formatDate(b.check_out)} · {b.guests} guests
                         </div>
                       </div>
-                      <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 20, fontWeight: 500, marginRight: 16 }} className="gold">${b.total_price.toLocaleString()}</span>
+                      <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 20, fontWeight: 500, marginRight: 16 }} className="gold">{formatINR(b.total_price)}</span>
                       <div style={{ display: "flex", gap: 8 }}>
                         <button className="action-btn btn-green" style={{ border: "1px solid rgba(100,200,100,0.2)" }}
                           onClick={() => { setActionBooking(b); setActionType("confirm"); setShowActionModal(true); }}>✓ Accept</button>
@@ -440,9 +441,9 @@ export default function HostDashboard() {
                       <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.35)", marginBottom: 14 }}>📍 {propertyLocations[id]}</p>
                       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 14 }}>
                         {[
-                          { label: "Price", value: `$${propertyPrices[id]}/night` },
+                          { label: "Price", value: `${formatINR(convertLegacyPriceToINR(propertyPrices[id]))}/night` },
                           { label: "Bookings", value: stats.bookings },
-                          { label: "Earnings", value: `$${stats.earnings.toLocaleString()}` },
+                          { label: "Earnings", value: formatINR(stats.earnings) },
                           { label: "Rating", value: `★ ${stats.rating}` },
                         ].map(s => (
                           <div key={s.label} style={{ background: "rgba(255,255,255,0.03)", borderRadius: 10, padding: "10px 12px" }}>
@@ -509,7 +510,7 @@ export default function HostDashboard() {
                       </div>
                     </div>
                     <div style={{ textAlign: "right", marginRight: 16 }}>
-                      <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 22, fontWeight: 500, marginBottom: 4 }} className="gold">${b.total_price.toLocaleString()}</div>
+                      <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 22, fontWeight: 500, marginBottom: 4 }} className="gold">{formatINR(b.total_price)}</div>
                       <span className={`status-badge status-${b.status}`}>
                         {b.status === "pending" ? "⏳" : b.status === "confirmed" ? "✅" : b.status === "cancelled" ? "❌" : "🔵"} {b.status}
                       </span>
@@ -536,8 +537,8 @@ export default function HostDashboard() {
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 16, marginBottom: 32 }}>
                 {[
-                  { label: "Confirmed earnings", value: `$${totalEarnings.toLocaleString()}` },
-                  { label: "Pending payments", value: `$${pendingBookings.reduce((s, b) => s + b.total_price, 0).toLocaleString()}` },
+                  { label: "Confirmed earnings", value: formatINR(totalEarnings) },
+                  { label: "Pending payments", value: formatINR(pendingBookings.reduce((s, b) => s + b.total_price, 0)) },
                   { label: "Total bookings", value: totalBookings },
                 ].map(e => (
                   <div key={e.label} className="stat-card">
@@ -553,7 +554,7 @@ export default function HostDashboard() {
                 <div className="chart-bars">
                   {monthlyEarnings.map(e => (
                     <div key={e.month} className="chart-bar-wrap">
-                      <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 10, color: "#c9a96e" }}>${(e.amount / 1000).toFixed(1)}k</div>
+                      <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 10, color: "#c9a96e" }}>{formatINR(e.amount)}</div>
                       <div className="chart-bar" style={{ height: `${(e.amount / maxEarning) * 100}%` }} />
                       <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.3)" }}>{e.month}</div>
                     </div>
@@ -572,7 +573,7 @@ export default function HostDashboard() {
                       <div className="occupancy-fill" style={{ width: `${Math.min(100, s.bookings * 10)}%` }} />
                     </div>
                   </div>
-                  <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, fontWeight: 500 }} className="gold">${s.earnings.toLocaleString()}</div>
+                  <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, fontWeight: 500 }} className="gold">{formatINR(s.earnings)}</div>
                 </div>
               ))}
 

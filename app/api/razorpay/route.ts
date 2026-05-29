@@ -8,11 +8,11 @@ const razorpay = new Razorpay({
 
 export async function POST(req: NextRequest) {
   try {
-    const { amount, currency = "INR", receipt } = await req.json();
+    const { amount, receipt } = await req.json();
 
     const order = await razorpay.orders.create({
       amount: amount * 100, // Razorpay expects paise
-      currency,
+      currency: "INR",
       receipt,
     });
 

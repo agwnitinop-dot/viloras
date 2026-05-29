@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useUser, UserButton } from "@clerk/nextjs";
 import { supabase } from "@/lib/supabase";
 import PhotoUpload, { type UploadedPhoto } from "@/app/components/PhotoUpload";
+import { convertINRToLegacyPrice, formatINR } from "@/lib/preferences";
 
 const amenitiesList = [
   { icon: "🏊", label: "Private pool" },
@@ -97,7 +98,7 @@ const handlePublish = async () => {
         title: form.title,
         description: form.description,
         location: `${form.city}, ${form.country}`,
-        price: parseInt(form.price) || 0,
+        price: convertINRToLegacyPrice(parseInt(form.price) || 0),
         guests: form.guests,
         bedrooms: form.bedrooms,
         beds: form.beds,
@@ -1100,9 +1101,9 @@ const handlePublish = async () => {
             </p>
 
             <div className="input-group">
-              <label className="input-label">Price per night (USD)</label>
+              <label className="input-label">Price per night (INR)</label>
               <div className="price-input-wrap">
-                <span className="price-symbol">$</span>
+                <span className="price-symbol">₹</span>
                 <input
                   className="input-field price-input"
                   type="number"
@@ -1144,10 +1145,10 @@ const handlePublish = async () => {
                 {(() => {
                   const price = parseInt(form.price) || 0;
                   return [
-                    { label: "Your price per night", value: `$${price}` },
-                    { label: "Vilora's commission (10%)", value: `-$${Math.round(price * 0.1)}` },
-                    { label: "You earn per night", value: `$${Math.round(price * 0.9)}`, bold: true, gold: true },
-                    { label: "Monthly (20 nights avg)", value: `$${Math.round(price * 0.9 * 20)}`, bold: true, gold: true },
+                    { label: "Your price per night", value: formatINR(price) },
+                    { label: "Vilora's commission (10%)", value: `-${formatINR(Math.round(price * 0.1))}` },
+                    { label: "You earn per night", value: formatINR(Math.round(price * 0.9)), bold: true, gold: true },
+                    { label: "Monthly (20 nights avg)", value: formatINR(Math.round(price * 0.9 * 20)), bold: true, gold: true },
                   ].map((r) => (
                     <div
                       key={r.label}
@@ -1301,7 +1302,7 @@ const handlePublish = async () => {
                     WebkitTextFillColor: "transparent",
                   }}
                 >
-                  ${parseInt(form.price) || "0"}
+                  {formatINR(parseInt(form.price) || 0)}
                   <span
                     style={{
                       fontFamily: "'DM Sans', sans-serif",
@@ -1359,7 +1360,7 @@ const handlePublish = async () => {
                 { label: "Photos", value: `${photos.length} photos` },
                 {
                   label: "Price",
-                  value: `$${parseInt(form.price) || 0}/night`,
+                  value: `${formatINR(parseInt(form.price) || 0)}/night`,
                 },
               ].map((r) => (
                 <div key={r.label} className="review-row">

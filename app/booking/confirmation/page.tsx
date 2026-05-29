@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Suspense } from "react";
+import { formatINR } from "@/lib/preferences";
 
 function ConfirmationContent() {
   const params = useSearchParams();
@@ -61,7 +62,7 @@ function ConfirmationContent() {
             { label: "Check-in", value: checkIn ? new Date(checkIn).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }) : "—" },
             { label: "Check-out", value: checkOut ? new Date(checkOut).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }) : "—" },
             { label: "Duration", value: `${nights} nights · ${guests} guests` },
-            { label: "Total paid", value: `$${Number(total).toLocaleString()}`, gold: true, bold: true },
+            { label: "Total paid", value: formatINR(Number(total)), gold: true, bold: true },
           ].map(r => (
             <div key={r.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "13px 0", borderBottom: "1px solid rgba(255,255,255,0.04)", fontFamily: "'DM Sans', sans-serif", fontSize: 14 }}>
               <span style={{ color: "rgba(255,255,255,0.4)" }}>{r.label}</span>

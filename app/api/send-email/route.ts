@@ -1,5 +1,6 @@
 import { Resend } from "resend";
 import { NextRequest, NextResponse } from "next/server";
+import { formatINR } from "@/lib/preferences";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -18,6 +19,7 @@ export async function POST(req: NextRequest) {
       totalINR,
       paymentId,
     } = await req.json();
+    const paidTotalINR = Number(totalINR ?? total ?? 0);
 
     const formatDate = (dateStr: string) =>
       new Date(dateStr).toLocaleDateString("en-US", {
@@ -114,8 +116,8 @@ export async function POST(req: NextRequest) {
                 <tr>
                   <td style="padding:20px 24px;">
                     <p style="font-family:Arial,sans-serif;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:rgba(201,169,110,0.6);margin:0 0 8px;">Total Paid</p>
-                    <p style="font-family:Georgia,serif;font-size:28px;color:#c9a96e;margin:0 0 4px;">$${total.toLocaleString()} USD</p>
-                    <p style="font-family:Arial,sans-serif;font-size:13px;color:rgba(255,255,255,0.3);margin:0;">≈ ₹${totalINR.toLocaleString()} INR</p>
+                    <p style="font-family:Georgia,serif;font-size:28px;color:#c9a96e;margin:0 0 4px;">${formatINR(paidTotalINR)}</p>
+                    <p style="font-family:Arial,sans-serif;font-size:13px;color:rgba(255,255,255,0.3);margin:0;">Paid in INR via Razorpay</p>
                   </td>
                 </tr>
               </table>

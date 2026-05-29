@@ -77,7 +77,7 @@ export default function TermsOfService() {
         <h3>4.2 Payments</h3>
         <ul>
           <li>All payments are processed securely via Razorpay</li>
-          <li>Prices are displayed in USD; INR conversion is approximate</li>
+          <li>Prices are displayed in Indian Rupees (INR)</li>
           <li>Vilora's charges a service fee on each booking (displayed before payment)</li>
           <li>Hosts receive payouts after the guest's check-in, minus Vilora's commission (10%)</li>
         </ul>
