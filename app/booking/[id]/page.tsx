@@ -49,11 +49,11 @@ export default function BookingPage() {
     : 0;
 
   const totalPrice = property ? nights * property.price : 0;
-  const serviceFee = Math.round(totalPrice * 0.12);
-  const totalDue = totalPrice + serviceFee;
+  const taxes = Math.round(totalPrice * 0.05);
+  const totalDue = totalPrice + taxes;
   const nightlyPriceINR = property ? convertLegacyPriceToINR(property.price) : 0;
   const subtotalINR = convertLegacyPriceToINR(totalPrice);
-  const serviceFeeINR = convertLegacyPriceToINR(serviceFee);
+  const taxesINR = convertLegacyPriceToINR(taxes);
   const totalDueINR = convertLegacyPriceToINR(totalDue);
 
   async function handleBooking() {
@@ -190,8 +190,8 @@ export default function BookingPage() {
                   <span style={{ color: "#fff", fontSize: 14 }}>{formatINR(subtotalINR)}</span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
-                  <span style={{ color: "rgba(255,255,255,0.4)", fontSize: 14 }}>Service fee</span>
-                  <span style={{ color: "#fff", fontSize: 14 }}>{formatINR(serviceFeeINR)}</span>
+                  <span style={{ color: "rgba(255,255,255,0.4)", fontSize: 14 }}>Taxes</span>
+                  <span style={{ color: "#fff", fontSize: 14 }}>{formatINR(taxesINR)}</span>
                 </div>
                 <div style={{ borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: 12, display: "flex", justifyContent: "space-between" }}>
                   <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18 }}>Total</span>

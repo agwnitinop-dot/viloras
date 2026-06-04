@@ -78,11 +78,10 @@ export default function TermsOfService() {
         <ul>
           <li>All payments are processed securely via Razorpay</li>
           <li>Prices are displayed in Indian Rupees (INR)</li>
-          <li>Vilora's charges a service fee on each booking (displayed before payment)</li>
           <li>Hosts receive payouts after the guest's check-in, minus Vilora's commission (10%)</li>
         </ul>
         <h3>4.3 Taxes</h3>
-        <p>For users in India, GST may be applicable on service fees as per the GST Act. Hosts are responsible for compliance with local tax regulations including GST registration if applicable.</p>
+        <p>For users in India, GST may be applicable as per the GST Act. Hosts are responsible for compliance with local tax regulations including GST registration if applicable.</p>
 
         <h2>5. Cancellation Policy</h2>
         <h3>5.1 Guest Cancellations</h3>
@@ -122,7 +121,7 @@ export default function TermsOfService() {
         <ul>
           <li>Providing false or misleading information</li>
           <li>Using Vilora's for commercial purposes other than legitimate hosting</li>
-          <li>Attempting to circumvent Vilora's platform to avoid service fees</li>
+          <li>Attempting to circumvent Vilora's platform to avoid platform fees</li>
           <li>Harassment, abuse, or threatening behaviour towards other users</li>
           <li>Posting illegal content or content that violates third-party rights</li>
           <li>Using automated tools to scrape or misuse the platform</li>

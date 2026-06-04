@@ -9,7 +9,7 @@ export async function POST(req: Request) {
       user_id, user_email, user_name,
       check_in, check_out, guests,
       nights, price_per_night,
-      subtotal, cleaning_fee, service_fee, total
+      subtotal, taxes, total
     } = body;
 
     const { data, error } = await supabase
@@ -19,7 +19,7 @@ export async function POST(req: Request) {
         user_id, user_email, user_name,
         check_in, check_out, guests,
         nights, price_per_night,
-        subtotal, cleaning_fee, service_fee, total,
+        subtotal, taxes, total,
         status: "confirmed"
       })
       .select()

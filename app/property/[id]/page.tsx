@@ -389,17 +389,15 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
     ? Math.max(1, Math.round((new Date(checkOut).getTime() - new Date(checkIn).getTime()) / 86400000))
     : 5;
   const subtotal = property.price * nights;
-  const cleaningFee = 95;
-  const serviceFee = Math.round(subtotal * 0.12);
-  const total = subtotal + cleaningFee + serviceFee;
+  const taxes = Math.round(subtotal * 0.05);
+  const total = subtotal + taxes;
   const mapQuery = encodeURIComponent(`${property.title}, ${property.location}`);
   const embedMapUrl = `https://maps.google.com/maps?q=${mapQuery}&t=${mapMode === "satellite" ? "k" : "m"}&z=13&ie=UTF8&iwloc=&output=embed`;
   const directionsUrl = `https://www.google.com/maps/search/?api=1&query=${mapQuery}`;
   const totalINR = convertLegacyPriceToINR(total);
   const unitPriceDisplay = formatMoney(convertLegacyPriceToINR(property.price, currency), currency);
   const subtotalDisplay = formatMoney(convertLegacyPriceToINR(subtotal, currency), currency);
-  const cleaningFeeDisplay = formatMoney(convertLegacyPriceToINR(cleaningFee, currency), currency);
-  const serviceFeeDisplay = formatMoney(convertLegacyPriceToINR(serviceFee, currency), currency);
+  const taxesDisplay = formatMoney(convertLegacyPriceToINR(taxes, currency), currency);
   const totalDisplay = formatMoney(convertLegacyPriceToINR(total, currency), currency);
 
   function handleReserveClick() {
@@ -637,12 +635,8 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
               <span style={{ color: "rgba(255,255,255,0.8)" }}>{subtotalDisplay}</span>
             </div>
             <div className="modal-row">
-              <span style={{ color: "rgba(255,255,255,0.5)" }}>Cleaning fee</span>
-              <span style={{ color: "rgba(255,255,255,0.8)" }}>{cleaningFeeDisplay}</span>
-            </div>
-            <div className="modal-row">
-              <span style={{ color: "rgba(255,255,255,0.5)" }}>Service fee</span>
-              <span style={{ color: "rgba(255,255,255,0.8)" }}>{serviceFeeDisplay}</span>
+              <span style={{ color: "rgba(255,255,255,0.5)" }}>Taxes</span>
+              <span style={{ color: "rgba(255,255,255,0.8)" }}>{taxesDisplay}</span>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", padding: "16px 0 0", fontFamily: "'DM Sans', sans-serif", fontSize: 16, fontWeight: 600 }}>
               <span>Total (INR)</span>
@@ -912,15 +906,11 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
                 <span style={{ color: "rgba(255,255,255,0.7)" }}>{subtotalDisplay}</span>
               </div>
               <div className="price-row">
-                <span className="price-row-underline">Cleaning fee</span>
-                <span style={{ color: "rgba(255,255,255,0.7)" }}>{cleaningFeeDisplay}</span>
-              </div>
-              <div className="price-row">
-                <span className="price-row-underline">Vilora's service fee</span>
-                <span style={{ color: "rgba(255,255,255,0.7)" }}>{serviceFeeDisplay}</span>
+                <span className="price-row-underline">Taxes</span>
+                <span style={{ color: "rgba(255,255,255,0.7)" }}>{taxesDisplay}</span>
               </div>
               <div className="total-row">
-                <span>Total before taxes</span>
+                <span>Total</span>
                 <span className="gold">{totalDisplay}</span>
               </div>
             </div>
