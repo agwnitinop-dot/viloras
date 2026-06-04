@@ -230,14 +230,99 @@ const properties = [
   },
 ];
 
+const amenityIcons: Record<string, string> = {
+  Pool: "🏊",
+  Beachfront: "🌊",
+  WiFi: "📶",
+  Parking: "🚗",
+  AC: "❄️",
+  Kitchen: "🍳",
+  Gym: "🏋️",
+  "Hot tub": "🛁",
+  "Pet friendly": "🐾",
+  "Ocean view": "🌅",
+};
+
+function formatReviewDate(date?: string) {
+  if (!date) return "Recent stay";
+  return new Date(date).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+}
+
+function avatarFor(name: string) {
+  return `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=1a1a1a&color=c9a96e`;
+}
+
+type DetailAmenity = { icon: string; label: string };
+type DetailReview = { name: string; avatar: string; date: string; text: string; rating: number };
+type PropertyDetail = {
+  id: number;
+  title: string;
+  location: string;
+  price: number;
+  rating: number;
+  reviews: number;
+  guests: number;
+  bedrooms: number;
+  beds: number;
+  baths: number;
+  description: string;
+  images: string[];
+  amenities: DetailAmenity[];
+  host: { name: string; avatar: string; joined: string; totalReviews: number; superhost: boolean };
+  reviewList: DetailReview[];
+};
+
+function toPropertyDetail(data: any, reviews: any[]): PropertyDetail {
+  const primaryImage = String(data.image || "");
+  const hostName = data.host_name || "Host";
+  const reviewList: DetailReview[] = reviews.map((r) => {
+    const name = r.user_name || "Guest";
+    return {
+      name,
+      avatar: avatarFor(name),
+      date: formatReviewDate(r.created_at),
+      text: r.text || "",
+      rating: Math.max(1, Math.min(5, Math.round(Number(r.rating) || 5))),
+    };
+  });
+  const amenities: DetailAmenity[] = Array.isArray(data.amenities)
+    ? data.amenities.map((label: string) => ({ icon: amenityIcons[label] || "✦", label }))
+    : [];
+
+  return {
+    id: data.id,
+    title: data.title || "Untitled property",
+    location: data.location || "",
+    price: Number(data.price) || 0,
+    rating: Number(data.rating) || 0,
+    reviews: Number(data.reviews) || reviewList.length,
+    guests: Number(data.guests) || 1,
+    bedrooms: Number(data.bedrooms) || 1,
+    beds: Number(data.beds) || 1,
+    baths: Number(data.baths) || 1,
+    description: data.description || "",
+    images: [primaryImage, primaryImage, primaryImage, primaryImage, primaryImage].filter(Boolean),
+    amenities,
+    host: {
+      name: hostName,
+      avatar: avatarFor(hostName),
+      joined: "2026",
+      totalReviews: reviewList.length,
+      superhost: false,
+    },
+    reviewList,
+  };
+}
+
 export default function PropertyPage({ params }: { params: Promise<{ id: string }> }) {
   const { id: rawId } = use(params);
   const id = parseInt(rawId);
-  const property = properties[id] || properties[0];
 
   const { user, isSignedIn } = useUser();
   const router = useRouter();
 
+  const [property, setProperty] = useState<PropertyDetail | null>(null);
+  const [propertyLoading, setPropertyLoading] = useState(true);
   const [activeImg, setActiveImg] = useState(0);
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
@@ -254,6 +339,51 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
   const [currency, setCurrency] = useState<CurrencyCode>("INR");
   const [language, setLanguage] = useState("English");
 
+  useEffect(() => {
+    const syncPreferences = () => {
+      setCurrency(readCurrencyPreference());
+      setLanguage(readLanguagePreference());
+    };
+    syncPreferences();
+    const unsubscribe = subscribeToPreferenceChanges(syncPreferences);
+    return unsubscribe;
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function fetchProperty() {
+      setPropertyLoading(true);
+      const [propertyRes, reviewsRes] = await Promise.all([
+        supabase.from("properties").select("*").eq("id", id).single(),
+        supabase.from("reviews").select("*").eq("property_id", id).order("created_at", { ascending: false }),
+      ]);
+      if (!cancelled) {
+        setProperty(propertyRes.data ? toPropertyDetail(propertyRes.data, reviewsRes.data || []) : null);
+        setActiveImg(0);
+        setPropertyLoading(false);
+      }
+    }
+    fetchProperty();
+    return () => { cancelled = true; };
+  }, [id]);
+
+  if (propertyLoading) {
+    return (
+      <div style={{ background: "#080808", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: "#c9a96e", letterSpacing: 2 }}>Loading property...</div>
+      </div>
+    );
+  }
+
+  if (!property) {
+    return (
+      <div style={{ background: "#080808", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontFamily: "'DM Sans', sans-serif" }}>
+        Property not found
+      </div>
+    );
+  }
+
+  const loadedProperty = property;
   const today = new Date().toISOString().split("T")[0];
   const nights = checkIn && checkOut
     ? Math.max(1, Math.round((new Date(checkOut).getTime() - new Date(checkIn).getTime()) / 86400000))
@@ -271,16 +401,6 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
   const cleaningFeeDisplay = formatMoney(convertLegacyPriceToINR(cleaningFee, currency), currency);
   const serviceFeeDisplay = formatMoney(convertLegacyPriceToINR(serviceFee, currency), currency);
   const totalDisplay = formatMoney(convertLegacyPriceToINR(total, currency), currency);
-
-  useEffect(() => {
-    const syncPreferences = () => {
-      setCurrency(readCurrencyPreference());
-      setLanguage(readLanguagePreference());
-    };
-    syncPreferences();
-    const unsubscribe = subscribeToPreferenceChanges(syncPreferences);
-    return unsubscribe;
-  }, []);
 
   function handleReserveClick() {
     setBookingError("");
@@ -311,7 +431,7 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
           amount: totalINR * 100,
           currency: "INR",
           name: "Vilora's",
-          description: `${property.title} - ${nights} nights`,
+          description: `${loadedProperty.title} - ${nights} nights`,
           order_id: orderId,
           prefill: {
             name: `${user?.firstName || ""} ${user?.lastName || ""}`.trim(),

@@ -29,6 +29,15 @@ interface Review {
   created_at: string;
 }
 
+interface Property {
+  id: number;
+  title: string;
+  location: string;
+  price: number;
+  image: string;
+  status?: string;
+}
+
 const propertyImages: { [key: number]: string } = {
   0: "https://images.unsplash.com/photo-1507089947367-19c1da9775ae?w=400&q=80",
   1: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=400&q=80",
@@ -59,9 +68,11 @@ export default function HostDashboard() {
   const [activeTab, setActiveTab] = useState("overview");
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
+  const [listings, setListings] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState("");
-  const [listingStatus, setListingStatus] = useState<{ [key: number]: string }>({ 0: "active", 1: "active", 2: "active", 3: "active" });
+  const [listingStatus, setListingStatus] = useState<{ [key: number]: string }>({});
+  const [deletingListingId, setDeletingListingId] = useState<number | null>(null);
 
   // Confirm/decline modal
   const [showActionModal, setShowActionModal] = useState(false);
@@ -70,9 +81,11 @@ export default function HostDashboard() {
   const [actionLoading, setActionLoading] = useState(false);
 
   useEffect(() => {
+    if (!user?.id) return;
+    fetchListings();
     fetchAllBookings();
     fetchAllReviews();
-  }, []);
+  }, [user?.id]);
 
   function showToast(msg: string) {
     setToast(msg);
@@ -95,6 +108,37 @@ export default function HostDashboard() {
       .select("*")
       .order("created_at", { ascending: false });
     setReviews(data || []);
+  }
+
+  async function fetchListings() {
+    const { data } = await supabase
+      .from("properties")
+      .select("*")
+      .eq("host_id", user?.id)
+      .order("id");
+    const nextListings = data || [];
+    setListings(nextListings);
+    setListingStatus(Object.fromEntries(nextListings.map(p => [p.id, p.status || "active"])));
+  }
+
+  async function deleteListing(id: number) {
+    if (!confirm("Delete this listing and its bookings/reviews?")) return;
+    setDeletingListingId(id);
+    const { error: reviewsError } = await supabase.from("reviews").delete().eq("property_id", id);
+    const { error: bookingsError } = reviewsError ? { error: reviewsError } : await supabase.from("bookings").delete().eq("property_id", id);
+    const { error: propertyError } = reviewsError || bookingsError
+      ? { error: reviewsError || bookingsError }
+      : await supabase.from("properties").delete().eq("id", id);
+
+    if (propertyError) {
+      showToast("Could not delete listing");
+    } else {
+      setListings(prev => prev.filter(p => p.id !== id));
+      setBookings(prev => prev.filter(b => b.property_id !== id));
+      setReviews(prev => prev.filter(r => r.property_id !== id));
+      showToast("Listing deleted");
+    }
+    setDeletingListingId(null);
   }
 
   async function handleBookingAction() {
@@ -122,16 +166,21 @@ export default function HostDashboard() {
     return new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   }
 
+  const listingById = new Map(listings.map(p => [p.id, p]));
+  const getPropertyName = (id: number) => listingById.get(id)?.title || propertyNames[id] || `Property #${id}`;
+  const getPropertyImage = (id: number) => listingById.get(id)?.image || propertyImages[id] || propertyImages[0];
+
   // Computed stats
   const totalEarnings = bookings.filter(b => b.status === "confirmed" || b.status === "completed").reduce((s, b) => s + b.total_price, 0);
   const totalBookings = bookings.length;
   const pendingBookings = bookings.filter(b => b.status === "pending");
   const confirmedBookings = bookings.filter(b => b.status === "confirmed" || b.status === "completed");
   const avgRating = reviews.length > 0 ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1) : "—";
-  const activeListingsCount = Object.values(listingStatus).filter(s => s === "active").length;
+  const activeListingsCount = listings.filter(p => (listingStatus[p.id] || p.status || "active") === "active").length;
 
   // Per property stats
-  const propertyStats = [0, 1, 2, 3].map(id => {
+  const propertyStats = listings.map(property => {
+    const id = property.id;
     const propBookings = bookings.filter(b => b.property_id === id && (b.status === "confirmed" || b.status === "completed"));
     const propEarnings = propBookings.reduce((s, b) => s + b.total_price, 0);
     const propReviews = reviews.filter(r => r.property_id === id);
@@ -237,7 +286,7 @@ export default function HostDashboard() {
               {actionType === "confirm" ? "Confirm Booking?" : "Decline Booking?"}
             </h2>
             <div style={{ background: "#161616", borderRadius: 14, padding: "16px 20px", margin: "20px 0" }}>
-              <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 17, marginBottom: 6 }}>{propertyNames[actionBooking.property_id]}</p>
+              <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 17, marginBottom: 6 }}>{getPropertyName(actionBooking.property_id)}</p>
               <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.35)", marginBottom: 4 }}>
                 {formatDate(actionBooking.check_in)} → {formatDate(actionBooking.check_out)}
               </p>
@@ -391,9 +440,9 @@ export default function HostDashboard() {
                   </div>
                   {pendingBookings.slice(0, 3).map(b => (
                     <div key={b.id} className="booking-row">
-                      <img src={propertyImages[b.property_id]} alt="" style={{ width: 48, height: 48, borderRadius: 10, objectFit: "cover", flexShrink: 0 }} />
+                      <img src={getPropertyImage(b.property_id)} alt="" style={{ width: 48, height: 48, borderRadius: 10, objectFit: "cover", flexShrink: 0 }} />
                       <div style={{ flex: 1 }}>
-                        <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 17, marginBottom: 2 }}>{propertyNames[b.property_id]}</div>
+                        <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 17, marginBottom: 2 }}>{getPropertyName(b.property_id)}</div>
                         <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.35)" }}>
                           {formatDate(b.check_in)} → {formatDate(b.check_out)} · {b.guests} guests
                         </div>
@@ -418,16 +467,17 @@ export default function HostDashboard() {
               <span className="section-label" style={{ display: "block", marginBottom: 8 }}>Properties</span>
               <h1 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 40, fontWeight: 300, marginBottom: 32 }}>Your <em style={{ color: "#c9a96e" }}>listings</em></h1>
 
-              {[0, 1, 2, 3].map(id => {
-                const stats = propertyStats[id];
+              {listings.map(property => {
+                const id = property.id;
+                const stats = propertyStats.find(s => s.id === id) || { id, bookings: 0, earnings: 0, rating: "â€”", reviews: 0 };
                 const isActive = listingStatus[id] === "active";
                 const occupancy = Math.min(100, Math.round((stats.bookings / 30) * 100));
                 return (
                   <div key={id} className="listing-card">
-                    <img src={propertyImages[id]} alt={propertyNames[id]} className="listing-img" />
+                    <img src={property.image} alt={property.title} className="listing-img" />
                     <div className="listing-info">
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 4 }}>
-                        <h3 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 20, fontWeight: 500 }}>{propertyNames[id]}</h3>
+                        <h3 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 20, fontWeight: 500 }}>{property.title}</h3>
                         <button
                           className="toggle-switch"
                           style={{ background: isActive ? "linear-gradient(135deg, #c9a96e, #a07840)" : "rgba(255,255,255,0.1)" }}
@@ -438,10 +488,10 @@ export default function HostDashboard() {
                           <div className="toggle-knob" style={{ left: isActive ? "calc(100% - 21px)" : 3 }} />
                         </button>
                       </div>
-                      <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.35)", marginBottom: 14 }}>📍 {propertyLocations[id]}</p>
+                      <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.35)", marginBottom: 14 }}>📍 {property.location}</p>
                       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 14 }}>
                         {[
-                          { label: "Price", value: `${formatINR(convertLegacyPriceToINR(propertyPrices[id]))}/night` },
+                          { label: "Price", value: `${formatINR(convertLegacyPriceToINR(property.price))}/night` },
                           { label: "Bookings", value: stats.bookings },
                           { label: "Earnings", value: formatINR(stats.earnings) },
                           { label: "Rating", value: `★ ${stats.rating}` },
@@ -474,6 +524,10 @@ export default function HostDashboard() {
                          Edit listing
                         </button>
                         </Link>
+                        <button className="action-btn btn-red" disabled={deletingListingId === id} style={{ border: "1px solid rgba(200,80,80,0.2)" }}
+                          onClick={() => deleteListing(id)}>
+                          {deletingListingId === id ? "Deleting..." : "Delete listing"}
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -499,9 +553,9 @@ export default function HostDashboard() {
               ) : (
                 bookings.map(b => (
                   <div key={b.id} className="booking-row">
-                    <img src={propertyImages[b.property_id] || propertyImages[0]} alt="" style={{ width: 52, height: 52, borderRadius: 10, objectFit: "cover", flexShrink: 0 }} />
+                    <img src={getPropertyImage(b.property_id)} alt="" style={{ width: 52, height: 52, borderRadius: 10, objectFit: "cover", flexShrink: 0 }} />
                     <div style={{ flex: 1 }}>
-                      <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 17, marginBottom: 2 }}>{propertyNames[b.property_id]}</div>
+                      <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 17, marginBottom: 2 }}>{getPropertyName(b.property_id)}</div>
                       <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.35)", marginBottom: 2 }}>
                         {b.user_email} · {b.guests} guests
                       </div>
@@ -565,9 +619,9 @@ export default function HostDashboard() {
               <h3 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 24, fontWeight: 400, marginBottom: 16 }}>Per listing breakdown</h3>
               {propertyStats.map(s => (
                 <div key={s.id} style={{ background: "#0d0d0d", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 14, padding: "18px 22px", marginBottom: 12, display: "flex", alignItems: "center", gap: 16 }}>
-                  <img src={propertyImages[s.id]} alt="" style={{ width: 52, height: 52, borderRadius: 10, objectFit: "cover" }} />
+                  <img src={getPropertyImage(s.id)} alt="" style={{ width: 52, height: 52, borderRadius: 10, objectFit: "cover" }} />
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 17, marginBottom: 3 }}>{propertyNames[s.id]}</div>
+                    <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 17, marginBottom: 3 }}>{getPropertyName(s.id)}</div>
                     <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.35)" }}>{s.bookings} bookings · ★ {s.rating}</div>
                     <div className="occupancy-bar" style={{ marginTop: 8, width: 200 }}>
                       <div className="occupancy-fill" style={{ width: `${Math.min(100, s.bookings * 10)}%` }} />
@@ -602,7 +656,7 @@ export default function HostDashboard() {
                     <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
                       <div>
                         <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 14, fontWeight: 500, marginBottom: 2 }}>{r.user_name}</div>
-                        <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.3)" }}>{propertyNames[r.property_id]} · {formatDate(r.created_at)}</div>
+                        <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.3)" }}>{getPropertyName(r.property_id)} · {formatDate(r.created_at)}</div>
                       </div>
                       <div style={{ color: "#c9a96e", fontSize: 14 }}>{"⭐".repeat(r.rating)}</div>
                     </div>

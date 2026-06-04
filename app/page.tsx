@@ -154,6 +154,7 @@ export default function Home() {
         .nav-link { color: rgba(255,255,255,0.6); text-decoration: none; font-family: 'DM Sans', sans-serif; font-size: 13px; letter-spacing: 0.5px; transition: color 0.2s; cursor: pointer; background: none; border: none; }
         .nav-link:hover { color: #c9a96e; }
         .nav-actions { display: flex; align-items: center; gap: 12px; }
+        .mobile-search-link { display: none; align-items: center; justify-content: center; width: 38px; height: 38px; border: 1px solid rgba(201,169,110,0.25); border-radius: 50%; color: #c9a96e; text-decoration: none; font-size: 15px; }
         .btn-gold { background: linear-gradient(135deg, #c9a96e 0%, #a07840 100%); color: #080808; border: none; border-radius: 40px; padding: 10px 24px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; letter-spacing: 1px; text-transform: uppercase; transition: all 0.3s; }
         .btn-gold:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(201,169,110,0.4); }
         .btn-outline { background: transparent; color: rgba(255,255,255,0.7); border: 1px solid rgba(255,255,255,0.15); border-radius: 40px; padding: 10px 24px; font-size: 12px; cursor: pointer; font-family: 'DM Sans', sans-serif; letter-spacing: 1px; text-transform: uppercase; transition: all 0.3s; }
@@ -245,6 +246,7 @@ export default function Home() {
         input[type="date"]::-webkit-datetime-edit { color: rgba(255,255,255,0.5); }
         @media (max-width: 900px) {
           .nav-links { display: none; }
+          .mobile-search-link { display: flex; }
           .grid-4 { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
           .why-grid { grid-template-columns: 1fr; }
           .dest-grid { grid-template-columns: 1fr 1fr; grid-template-rows: auto; }
@@ -271,9 +273,11 @@ export default function Home() {
             <button className="nav-link" onClick={() => scrollTo("experiences")}>Experiences</button>
             <button className="nav-link" onClick={() => scrollTo("destinations")}>Destinations</button>
             <button className="nav-link" onClick={() => scrollTo("map")}>Map</button>
+            <Link href="/search" className="nav-link">Search</Link>
             <Link href="/host/dashboard" className="nav-link" style={{ textDecoration: "none" }}>Become a Host</Link>
           </div>
           <div className="nav-actions">
+            <Link href="/search" className="mobile-search-link" aria-label="Search">🔍</Link>
             {!isSignedIn ? (
               <>
                 <SignInButton mode="modal"><button className="btn-outline">Sign In</button></SignInButton>

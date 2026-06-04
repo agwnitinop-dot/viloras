@@ -319,9 +319,9 @@ function SearchContent() {
 
         {/* Price quick filters */}
         {[
-          { label: `Under ${formatINR(convertLegacyPriceToINR(200))}`, min: 0, max: convertLegacyPriceToINR(200) },
-          { label: `${formatINR(convertLegacyPriceToINR(200))}-${formatINR(convertLegacyPriceToINR(500))}`, min: convertLegacyPriceToINR(200), max: convertLegacyPriceToINR(500) },
-          { label: `${formatINR(convertLegacyPriceToINR(500))}+`, min: convertLegacyPriceToINR(500), max: convertLegacyPriceToINR(2000) },
+          { label: `Under ${formatINR(16600)}`, min: 0, max: 16600 },
+          { label: `${formatINR(16600)}-${formatINR(41500)}`, min: 16600, max: 41500 },
+          { label: `${formatINR(41500)}+`, min: 41500, max: 166000 },
         ].map(p => (
           <button key={p.label} className={`filter-chip ${minPrice === p.min && maxPrice === p.max ? "active" : ""}`}
             onClick={() => { setMinPrice(p.min); setMaxPrice(p.max); }}>
@@ -375,12 +375,12 @@ function SearchContent() {
             </div>
             <div>
               <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 10, color: "rgba(255,255,255,0.3)", marginBottom: 6, letterSpacing: 1 }}>MAX</div>
-              <input className="price-input" type="number" value={maxPrice} onChange={e => setMaxPrice(Number(e.target.value))} placeholder="₹1,66,000" min={minPrice} max={convertLegacyPriceToINR(10000)} />
+              <input className="price-input" type="number" value={maxPrice} onChange={e => setMaxPrice(Number(e.target.value))} placeholder="₹1,66,000" min={minPrice} max={830000} />
             </div>
           </div>
-          <input type="range" className="range-slider" min={0} max={convertLegacyPriceToINR(2000)} value={maxPrice} onChange={e => setMaxPrice(Number(e.target.value))} style={{ marginTop: 14, width: "100%" }} />
+          <input type="range" className="range-slider" min={0} max={166000} value={maxPrice} onChange={e => setMaxPrice(Number(e.target.value))} style={{ marginTop: 14, width: "100%" }} />
           <div style={{ display: "flex", justifyContent: "space-between", fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.3)", marginTop: 4 }}>
-            <span>₹0</span><span style={{ color: "#c9a96e" }}>{formatINR(maxPrice)}</span><span>{formatINR(convertLegacyPriceToINR(2000))}+</span>
+            <span>₹0</span><span style={{ color: "#c9a96e" }}>{formatINR(maxPrice)}</span><span>{formatINR(166000)}+</span>
           </div>
         </div>
 
