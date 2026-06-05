@@ -275,6 +275,10 @@ type PropertyDetail = {
 function toPropertyDetail(data: any, reviews: any[]): PropertyDetail {
   const primaryImage = String(data.image || "");
   const hostName = data.host_name || "Host";
+  const loadedImages = data.gallery_images && data.gallery_images.length > 0
+    ? data.gallery_images
+    : [primaryImage];
+
   const reviewList: DetailReview[] = reviews.map((r) => {
     const name = r.user_name || "Guest";
     return {
@@ -301,7 +305,13 @@ function toPropertyDetail(data: any, reviews: any[]): PropertyDetail {
     beds: Number(data.beds) || 1,
     baths: Number(data.baths) || 1,
     description: data.description || "",
-    images: [primaryImage, primaryImage, primaryImage, primaryImage, primaryImage].filter(Boolean),
+    images: [
+      loadedImages[0] || primaryImage,
+      loadedImages[1] || primaryImage,
+      loadedImages[2] || primaryImage,
+      loadedImages[3] || primaryImage,
+      loadedImages[4] || primaryImage
+    ].filter(Boolean),
     amenities,
     host: {
       name: hostName,

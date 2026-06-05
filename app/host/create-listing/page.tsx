@@ -106,6 +106,7 @@ const handlePublish = async () => {
         amenities: selectedAmenities,
         property_type: selectedType,
         image: photos[0] || "https://images.unsplash.com/photo-1507089947367-19c1da9775ae?w=800&q=80",
+        gallery_images: photos,
         rating: 0,
         reviews: 0,
         host_id: user?.id || "",
