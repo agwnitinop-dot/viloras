@@ -305,13 +305,7 @@ function toPropertyDetail(data: any, reviews: any[]): PropertyDetail {
     beds: Number(data.beds) || 1,
     baths: Number(data.baths) || 1,
     description: data.description || "",
-    images: [
-      loadedImages[0] || primaryImage,
-      loadedImages[1] || primaryImage,
-      loadedImages[2] || primaryImage,
-      loadedImages[3] || primaryImage,
-      loadedImages[4] || primaryImage
-    ].filter(Boolean),
+    images: loadedImages.length > 0 ? loadedImages : [primaryImage],
     amenities,
     host: {
       name: hostName,
