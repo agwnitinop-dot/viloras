@@ -77,11 +77,11 @@ export function t(language: LanguageCode, key: string): string {
 }
 
 export function convertLegacyPriceToINR(amount: number, _currency: CurrencyCode = "INR"): number {
-  return Math.round(amount * LEGACY_PRICE_TO_INR_RATE);
+  return amount;
 }
 
 export function convertINRToLegacyPrice(amount: number): number {
-  return Math.round(amount / LEGACY_PRICE_TO_INR_RATE);
+  return amount;
 }
 
 export function subscribeToPreferenceChanges(onChange: () => void): () => void {
