@@ -92,27 +92,30 @@ export default function CreateListing() {
 const handlePublish = async () => {
   setLoading(true);
   try {
-    const { error } = await supabase
+    const payload = {
+      title: form.title,
+      description: form.description,
+      location: `${form.city}, ${form.country}`,
+      price: convertINRToLegacyPrice(parseInt(form.price) || 0),
+      guests: form.guests,
+      bedrooms: form.bedrooms,
+      beds: form.beds,
+      baths: form.baths,
+      amenities: selectedAmenities,
+      property_type: selectedType,
+      image: photos[0] || "https://images.unsplash.com/photo-1507089947367-19c1da9775ae?w=800&q=80",
+      gallery_images: photos.length > 0 ? photos : [],
+      rating: 0,
+      reviews: 0,
+      host_id: user?.id || "",
+      host_name: user?.firstName || "Host",
+      status: "active",
+    };
+
+    const { data, error } = await supabase
       .from("properties")
-      .insert({
-        title: form.title,
-        description: form.description,
-        location: `${form.city}, ${form.country}`,
-        price: convertINRToLegacyPrice(parseInt(form.price) || 0),
-        guests: form.guests,
-        bedrooms: form.bedrooms,
-        beds: form.beds,
-        baths: form.baths,
-        amenities: selectedAmenities,
-        property_type: selectedType,
-        image: photos[0] || "https://images.unsplash.com/photo-1507089947367-19c1da9775ae?w=800&q=80",
-        gallery_images: photos,
-        rating: 0,
-        reviews: 0,
-        host_id: user?.id || "",
-        host_name: user?.firstName || "Host",
-        status: "active",
-      });
+      .insert(payload)
+      .select();
 
     if (error) {
       console.error("Supabase error:", error);
