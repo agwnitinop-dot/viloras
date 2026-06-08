@@ -353,10 +353,18 @@ export default function HostDashboard() {
             {[
               { id: "overview", icon: "📊", label: "Overview" },
               { id: "listings", icon: "🏠", label: "My Listings" },
+              { id: "calendar", icon: "📅", label: "Calendar", isLink: true, href: "/host/calendar" },
               { id: "requests", icon: "📨", label: "Booking Requests", badge: pendingBookings.length },
               { id: "earnings", icon: "💰", label: "Earnings" },
               { id: "reviews", icon: "⭐", label: "Guest Reviews" },
-            ].map(item => (
+            ].map(item => item.isLink ? (
+              <Link key={item.id} href={item.href} style={{ textDecoration: 'none' }}>
+                <div className={`nav-item ${activeTab === item.id ? "active" : ""}`}>
+                  <span style={{ fontSize: 15 }}>{item.icon}</span>
+                  <span style={{ flex: 1 }}>{item.label}</span>
+                </div>
+              </Link>
+            ) : (
               <div key={item.id} className={`nav-item ${activeTab === item.id ? "active" : ""}`} onClick={() => setActiveTab(item.id)}>
                 <span style={{ fontSize: 15 }}>{item.icon}</span>
                 <span style={{ flex: 1 }}>{item.label}</span>
@@ -514,6 +522,11 @@ export default function HostDashboard() {
                       <div style={{ display: "flex", gap: 8 }}>
                         <Link href={`/property/${id}`}>
                           <button className="action-btn btn-gold">View on site</button>
+                        </Link>
+                        <Link href={`/host/calendar/${id}`}>
+                          <button className="action-btn btn-outline" style={{ border: "1px solid rgba(255,255,255,0.1)" }}>
+                            📅 Calendar
+                          </button>
                         </Link>
                         <button className="action-btn btn-outline" style={{ border: "1px solid rgba(255,255,255,0.1)" }}
                           onClick={() => { setActiveTab("requests"); showToast("📅 Showing bookings for this property"); }}>

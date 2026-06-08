@@ -64,21 +64,25 @@ export default function BookingPage() {
     setLoading(true);
     setError("");
 
-    const { error: dbError } = await supabase.from("bookings").insert({
-      property_id: Number(id),
-      user_id: user.id,
-      user_email: user.emailAddresses[0]?.emailAddress,
-      check_in: checkIn,
-      check_out: checkOut,
-      guests,
-      total_price: totalDueINR,
-      status: "confirmed",
+    const response = await fetch("/api/bookings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        property_id: Number(id),
+        user_id: user.id,
+        user_email: user.emailAddresses[0]?.emailAddress,
+        check_in: checkIn,
+        check_out: checkOut,
+        guests,
+        total_price: totalDueINR,
+      }),
     });
 
+    const data = await response.json();
     setLoading(false);
 
-    if (dbError) {
-      setError("Something went wrong. Please try again.");
+    if (!data.success) {
+      setError(data.error || "Something went wrong. Please try again.");
     } else {
       setSuccess(true);
     }
