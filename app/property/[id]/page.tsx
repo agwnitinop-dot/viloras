@@ -457,21 +457,47 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
   }
 
   async function saveBooking(razorpayPaymentId: string) {
-    const { error } = await supabase.from("bookings").insert({
-      property_id: id,
-      user_id: user?.id,
-      user_email: user?.emailAddresses?.[0]?.emailAddress,
-      check_in: checkIn,
-      check_out: checkOut,
-      guests,
-      total_price: totalINR,
-      status: "confirmed",
-    });
-    if (error) {
-      setBookingError("Payment successful but booking save failed. Contact support.");
-    } else {
-      setShowPaymentModal(false);
-      setBookingSuccess(true);
+    try {
+      const response = await fetch("/api/bookings", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          property_id: id,
+          user_id: user?.id,
+          user_email: user?.emailAddresses?.[0]?.emailAddress,
+          user_name: user?.fullName,
+          property_title: property?.title,
+          property_image: property?.images?.[0] || null,
+          check_in: checkIn,
+          check_out: checkOut,
+          guests,
+          nights,
+          price_per_night: property ? convertLegacyPriceToINR(property.price) : 0,
+          subtotal: convertLegacyPriceToINR(subtotal),
+          taxes: convertLegacyPriceToINR(taxes),
+          total: totalINR,
+          total_price: totalINR,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => null);
+        setBookingError(errorData?.error || "Booking failed. Please contact support.");
+        return;
+      }
+
+      const result = await response.json();
+
+      if (result.success) {
+        setShowPaymentModal(false);
+        setBookingSuccess(true);
+      } else {
+        setBookingError(result.error || "Booking could not be completed. Please try again.");
+      }
+    } catch {
+      setBookingError("Network error — payment was successful but booking save failed. Please contact support.");
     }
   }
 
