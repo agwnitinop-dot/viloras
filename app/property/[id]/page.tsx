@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useUser, SignInButton } from "@clerk/nextjs";
 import { supabase } from "@/lib/supabase";
 import { convertLegacyPriceToINR, formatINR, formatMoney, readCurrencyPreference, readLanguagePreference, subscribeToPreferenceChanges, type CurrencyCode } from "@/lib/preferences";
+import PropertyCalendar from "@/components/PropertyCalendar";
 
 declare global {
   interface Window { Razorpay: any; }
@@ -328,6 +329,7 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
   const [property, setProperty] = useState<PropertyDetail | null>(null);
   const [propertyLoading, setPropertyLoading] = useState(true);
   const [activeImg, setActiveImg] = useState(0);
+  const [disabledDates, setDisabledDates] = useState<Set<string>>(new Set());
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
   const [guests, setGuests] = useState(1);
@@ -357,12 +359,21 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
     let cancelled = false;
     async function fetchProperty() {
       setPropertyLoading(true);
-      const [propertyRes, reviewsRes] = await Promise.all([
+      const todayStr = new Date().toISOString().split("T")[0];
+      const [propertyRes, reviewsRes, availabilityRes] = await Promise.all([
         supabase.from("properties").select("*").eq("id", id).single(),
         supabase.from("reviews").select("*").eq("property_id", id).order("created_at", { ascending: false }),
+        supabase.from("availability_calendar")
+          .select("date")
+          .eq("property_id", id)
+          .in("status", ["blocked", "booked"])
+          .gte("date", todayStr)
       ]);
       if (!cancelled) {
         setProperty(propertyRes.data ? toPropertyDetail(propertyRes.data, reviewsRes.data || []) : null);
+        if (availabilityRes.data) {
+          setDisabledDates(new Set(availabilityRes.data.map((row: any) => row.date)));
+        }
         setActiveImg(0);
         setPropertyLoading(false);
       }
@@ -404,12 +415,29 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
   const taxesDisplay = formatMoney(convertLegacyPriceToINR(taxes, currency), currency);
   const totalDisplay = formatMoney(convertLegacyPriceToINR(total, currency), currency);
 
+  const isRangeInvalid = (startStr: string, endStr: string) => {
+    let current = new Date(startStr);
+    const target = new Date(endStr);
+    while (current < target) {
+      const y = current.getFullYear();
+      const m = String(current.getMonth() + 1).padStart(2, "0");
+      const d = String(current.getDate()).padStart(2, "0");
+      const dateStr = `${y}-${m}-${d}`;
+      if (disabledDates.has(dateStr)) {
+        return true;
+      }
+      current.setDate(current.getDate() + 1);
+    }
+    return false;
+  };
+
   function handleReserveClick() {
     setBookingError("");
     if (!isSignedIn) { setBookingError("Please sign in to make a booking!"); return; }
     if (!checkIn || !checkOut) { setBookingError("Please select check-in and check-out dates!"); return; }
     if (new Date(checkIn) >= new Date(checkOut)) { setBookingError("Check-out must be after check-in!"); return; }
     if (new Date(checkIn) < new Date()) { setBookingError("Check-in date cannot be in the past!"); return; }
+    if (isRangeInvalid(checkIn, checkOut)) { setBookingError("Selected dates contain unavailable nights."); return; }
     setShowPaymentModal(true);
   }
 
@@ -628,6 +656,141 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
           .photo-main { grid-row: auto; }
           .nav { padding: 0 24px; }
           .rating-bar-wrap { grid-template-columns: 1fr; }
+        }
+
+        /* CUSTOM CALENDAR & REACT-DAY-PICKER STYLES */
+        @keyframes fadeInScale {
+          from { opacity: 0; transform: scale(0.97); }
+          to { opacity: 1; transform: scale(1); }
+        }
+        .calendar-popover {
+          position: absolute;
+          top: 100%;
+          left: 0;
+          right: 0;
+          background: #0f0f0f;
+          border: 1px solid rgba(201,169,110,0.25);
+          border-radius: 16px;
+          padding: 16px;
+          margin-top: 8px;
+          z-index: 200;
+          box-shadow: 0 16px 48px rgba(0,0,0,0.85);
+          animation: fadeInScale 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+        }
+        .rdp {
+          --rdp-cell-size: 38px;
+          --rdp-accent-color: #c9a96e;
+          --rdp-background-color: rgba(201, 169, 110, 0.15);
+          --rdp-accent-color-transparent: rgba(201, 169, 110, 0.08);
+          margin: 0;
+          color: #fff;
+          font-family: 'DM Sans', sans-serif;
+        }
+        .rdp-months {
+          justify-content: center;
+        }
+        .rdp-caption_label {
+          font-family: 'Cormorant Garamond', serif;
+          font-size: 15px;
+          font-weight: 500;
+          color: #fff;
+          text-transform: capitalize;
+        }
+        .rdp-nav_button {
+          color: #c9a96e;
+          background: transparent;
+          border: 1px solid rgba(201,169,110,0.2);
+          border-radius: 50%;
+          width: 26px;
+          height: 26px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          transition: all 0.2s;
+        }
+        .rdp-nav_button:hover {
+          background: rgba(201,169,110,0.1);
+          border-color: #c9a96e;
+        }
+        .rdp-head_cell {
+          font-family: 'DM Sans', sans-serif;
+          font-size: 10px;
+          font-weight: 600;
+          letter-spacing: 1px;
+          text-transform: uppercase;
+          color: rgba(255,255,255,0.4);
+          padding-bottom: 6px;
+        }
+        .rdp-day {
+          font-family: 'DM Sans', sans-serif;
+          font-size: 11.5px;
+          color: #fff;
+          border-radius: 50%;
+          transition: all 0.15s;
+          cursor: pointer;
+        }
+        .rdp-day:hover:not(.rdp-day_disabled) {
+          background: rgba(201,169,110,0.2) !important;
+          color: #fff;
+        }
+        .rdp-day_selected {
+          background: linear-gradient(135deg, #c9a96e, #a07840) !important;
+          color: #080808 !important;
+          font-weight: 600;
+        }
+        .rdp-day_range_middle {
+          background: rgba(201,169,110,0.12) !important;
+          color: #fff !important;
+          border-radius: 0 !important;
+        }
+        .rdp-day_range_start {
+          border-top-left-radius: 50% !important;
+          border-bottom-left-radius: 50% !important;
+          background: linear-gradient(135deg, #c9a96e, #a07840) !important;
+          color: #080808 !important;
+        }
+        .rdp-day_range_end {
+          border-top-right-radius: 50% !important;
+          border-bottom-right-radius: 50% !important;
+          background: linear-gradient(135deg, #c9a96e, #a07840) !important;
+          color: #080808 !important;
+        }
+        .rdp-day_disabled {
+          color: rgba(255,255,255,0.15) !important;
+          cursor: not-allowed;
+          text-decoration: line-through;
+          opacity: 1;
+        }
+        .rdp-day_today {
+          border: 1px solid rgba(201,169,110,0.4);
+          font-weight: 600;
+        }
+        .calendar-footer {
+          display: flex;
+          justify-content: space-between;
+          width: 100%;
+          margin-top: 12px;
+          padding-top: 12px;
+          border-top: 1px solid rgba(255,255,255,0.05);
+        }
+        .calendar-footer-btn {
+          background: transparent;
+          border: none;
+          color: rgba(255,255,255,0.5);
+          font-family: 'DM Sans', sans-serif;
+          font-size: 11px;
+          letter-spacing: 1px;
+          text-transform: uppercase;
+          cursor: pointer;
+          padding: 6px 12px;
+          transition: all 0.2s;
+        }
+        .calendar-footer-btn:hover {
+          color: #c9a96e;
         }
       `}</style>
 
@@ -888,27 +1051,18 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
               </div>
             </div>
 
-            <div className="date-box">
-              <div className="date-row">
-                <div className="date-field" onClick={() => (document.getElementById("checkin") as HTMLInputElement)?.showPicker?.()}>
-                  <div className="date-label">Check-in</div>
-                  <input id="checkin" className="date-input" type="date" value={checkIn} onChange={e => setCheckIn(e.target.value)} min={today} />
-                </div>
-                <div className="date-field" onClick={() => (document.getElementById("checkout") as HTMLInputElement)?.showPicker?.()}>
-                  <div className="date-label">Checkout</div>
-                  <input id="checkout" className="date-input" type="date" value={checkOut} onChange={e => setCheckOut(e.target.value)} min={checkIn || today} />
-                </div>
-              </div>
-              <div className="guests-field">
-                <div className="date-label">Guests</div>
-                <select value={guests} onChange={e => setGuests(Number(e.target.value))}
-                  style={{ background: "transparent", border: "none", outline: "none", color: "#fff", fontFamily: "'DM Sans', sans-serif", fontSize: 13, cursor: "pointer", width: "100%" }}>
-                  {Array.from({ length: property.guests }, (_, i) => (
-                    <option key={i + 1} value={i + 1} style={{ background: "#111" }}>{i + 1} guest{i > 0 ? "s" : ""}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
+            <PropertyCalendar
+              checkIn={checkIn}
+              checkOut={checkOut}
+              onChange={(start, end) => {
+                setCheckIn(start);
+                setCheckOut(end);
+              }}
+              disabledDates={disabledDates}
+              guests={guests}
+              setGuests={setGuests}
+              maxGuests={property.guests}
+            />
 
             {isSignedIn ? (
               <button className="btn-gold" onClick={handleReserveClick} disabled={bookingLoading}>
