@@ -98,6 +98,9 @@ export default function Home() {
   const [showPrefs, setShowPrefs] = useState(false);
   const [currency, setCurrency] = useState("INR");
   const [language, setLanguage] = useState("English");
+  const [hostPropertyCount, setHostPropertyCount] = useState<number | null>(null);
+  const [showFooterLang, setShowFooterLang] = useState(false);
+  const [showFooterCurrency, setShowFooterCurrency] = useState(false);
 
   useEffect(() => {
     async function fetchProperties() {
@@ -119,6 +122,22 @@ export default function Home() {
     window.addEventListener("scroll", onScroll);
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  // Check if signed-in user is a host
+  useEffect(() => {
+    if (!isSignedIn || !user?.id) {
+      setHostPropertyCount(null);
+      return;
+    }
+    async function checkHostStatus() {
+      const { count } = await supabase
+        .from("properties")
+        .select("id", { count: "exact", head: true })
+        .eq("host_id", user!.id);
+      setHostPropertyCount(count ?? 0);
+    }
+    checkHostStatus();
+  }, [isSignedIn, user?.id]);
 
   const toggleWishlist = (id: number) => {
     setWishlist(prev => prev.includes(id) ? prev.filter(w => w !== id) : [...prev, id]);
@@ -274,7 +293,15 @@ export default function Home() {
             <button className="nav-link" onClick={() => scrollTo("destinations")}>Destinations</button>
             <button className="nav-link" onClick={() => scrollTo("map")}>Map</button>
             <Link href="/search" className="nav-link">Search</Link>
-            <Link href="/host/dashboard" className="nav-link" style={{ textDecoration: "none" }}>Become a Host</Link>
+            {isSignedIn && hostPropertyCount !== null && hostPropertyCount > 0 ? (
+              <>
+                <Link href="/host/dashboard" className="nav-link" style={{ textDecoration: "none" }}>Host Dashboard</Link>
+                <Link href="/dashboard" className="nav-link" style={{ textDecoration: "none" }}>Guest Dashboard</Link>
+                <Link href="/host/reviews" className="nav-link" style={{ textDecoration: "none" }}>Reviews</Link>
+              </>
+            ) : (
+              <Link href="/host/create-listing" className="nav-link" style={{ textDecoration: "none" }}>Start Hosting</Link>
+            )}
           </div>
           <div className="nav-actions">
             <Link href="/search" className="mobile-search-link" aria-label="Search">🔍</Link>
@@ -609,18 +636,73 @@ export default function Home() {
 
         <div className="footer-bottom">
           <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.18)" }}>© 2026 Vilora's, Inc. All rights reserved.</p>
-          <div style={{ display: "flex", gap: 28, flexWrap: "wrap" }}>
-            {[
-              { label: "Privacy Policy", href: "/privacy" },
-              { label: "Terms of Service", href: "/terms" },
-              { label: "Cookie Settings", href: "/cookies" },
-              { label: `🌐 ${language}`, href: "#" },
-              { label: "₹ INR", href: "#" },
-            ].map(l => (
-              <Link key={l.label} href={l.href} style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.18)", textDecoration: "none" }}
+          <div style={{ display: "flex", gap: 28, flexWrap: "wrap", alignItems: "center" }}>
+            <Link href="/privacy" style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.18)", textDecoration: "none", cursor: "pointer" }}
+              onMouseEnter={e => e.currentTarget.style.color = "#c9a96e"}
+              onMouseLeave={e => e.currentTarget.style.color = "rgba(255,255,255,0.18)"}>Privacy Policy</Link>
+            <Link href="/terms" style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.18)", textDecoration: "none", cursor: "pointer" }}
+              onMouseEnter={e => e.currentTarget.style.color = "#c9a96e"}
+              onMouseLeave={e => e.currentTarget.style.color = "rgba(255,255,255,0.18)"}>Terms of Service</Link>
+            <Link href="/cookies" style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.18)", textDecoration: "none", cursor: "pointer" }}
+              onMouseEnter={e => e.currentTarget.style.color = "#c9a96e"}
+              onMouseLeave={e => e.currentTarget.style.color = "rgba(255,255,255,0.18)"}>Cookie Settings</Link>
+            <Link href="/sitemap" style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.18)", textDecoration: "none", cursor: "pointer" }}
+              onMouseEnter={e => e.currentTarget.style.color = "#c9a96e"}
+              onMouseLeave={e => e.currentTarget.style.color = "rgba(255,255,255,0.18)"}>Sitemap</Link>
+
+            {/* Language selector */}
+            <div style={{ position: "relative" }}>
+              <button
+                onClick={() => { setShowFooterLang(v => !v); setShowFooterCurrency(false); }}
+                style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.18)", background: "none", border: "none", cursor: "pointer", padding: 0 }}
                 onMouseEnter={e => e.currentTarget.style.color = "#c9a96e"}
-                onMouseLeave={e => e.currentTarget.style.color = "rgba(255,255,255,0.18)"}>{l.label}</Link>
-            ))}
+                onMouseLeave={e => { if (!showFooterLang) e.currentTarget.style.color = "rgba(255,255,255,0.18)"; }}
+              >
+                🌐 {language} ▾
+              </button>
+              {showFooterLang && (
+                <div style={{ position: "absolute", bottom: "calc(100% + 8px)", left: "50%", transform: "translateX(-50%)", background: "#0f0f0f", border: "1px solid rgba(201,169,110,0.25)", borderRadius: 12, padding: 6, minWidth: 140, zIndex: 500 }}>
+                  {["English", "Hindi", "Spanish", "French"].map(lang => (
+                    <button
+                      key={lang}
+                      onClick={() => { setLanguage(lang); setShowFooterLang(false); }}
+                      style={{ display: "block", width: "100%", textAlign: "left", padding: "8px 14px", background: language === lang ? "rgba(201,169,110,0.12)" : "transparent", border: "none", borderRadius: 8, color: language === lang ? "#c9a96e" : "rgba(255,255,255,0.5)", fontFamily: "'DM Sans', sans-serif", fontSize: 12, cursor: "pointer" }}
+                      onMouseEnter={e => e.currentTarget.style.background = "rgba(201,169,110,0.08)"}
+                      onMouseLeave={e => e.currentTarget.style.background = language === lang ? "rgba(201,169,110,0.12)" : "transparent"}
+                    >
+                      {lang}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Currency selector */}
+            <div style={{ position: "relative" }}>
+              <button
+                onClick={() => { setShowFooterCurrency(v => !v); setShowFooterLang(false); }}
+                style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.18)", background: "none", border: "none", cursor: "pointer", padding: 0 }}
+                onMouseEnter={e => e.currentTarget.style.color = "#c9a96e"}
+                onMouseLeave={e => { if (!showFooterCurrency) e.currentTarget.style.color = "rgba(255,255,255,0.18)"; }}
+              >
+                ₹ {currency} ▾
+              </button>
+              {showFooterCurrency && (
+                <div style={{ position: "absolute", bottom: "calc(100% + 8px)", left: "50%", transform: "translateX(-50%)", background: "#0f0f0f", border: "1px solid rgba(201,169,110,0.25)", borderRadius: 12, padding: 6, minWidth: 140, zIndex: 500 }}>
+                  {["INR"].map(cur => (
+                    <button
+                      key={cur}
+                      onClick={() => { setCurrency(cur); setShowFooterCurrency(false); }}
+                      style={{ display: "block", width: "100%", textAlign: "left", padding: "8px 14px", background: currency === cur ? "rgba(201,169,110,0.12)" : "transparent", border: "none", borderRadius: 8, color: currency === cur ? "#c9a96e" : "rgba(255,255,255,0.5)", fontFamily: "'DM Sans', sans-serif", fontSize: 12, cursor: "pointer" }}
+                      onMouseEnter={e => e.currentTarget.style.background = "rgba(201,169,110,0.08)"}
+                      onMouseLeave={e => e.currentTarget.style.background = currency === cur ? "rgba(201,169,110,0.12)" : "transparent"}
+                    >
+                      ₹ {cur}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </footer>

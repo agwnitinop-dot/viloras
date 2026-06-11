@@ -82,9 +82,8 @@ export default function HostDashboard() {
 
   useEffect(() => {
     if (!user?.id) return;
-    fetchListings();
-    fetchAllBookings();
-    fetchAllReviews();
+    fetchHostData();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
   function showToast(msg: string) {
@@ -92,33 +91,45 @@ export default function HostDashboard() {
     setTimeout(() => setToast(""), 3000);
   }
 
-  async function fetchAllBookings() {
+  async function fetchHostData() {
     setLoading(true);
-    const { data } = await supabase
-      .from("bookings")
-      .select("*")
-      .order("created_at", { ascending: false });
-    setBookings(data || []);
-    setLoading(false);
-  }
 
-  async function fetchAllReviews() {
-    const { data } = await supabase
-      .from("reviews")
-      .select("*")
-      .order("created_at", { ascending: false });
-    setReviews(data || []);
-  }
-
-  async function fetchListings() {
-    const { data } = await supabase
+    // Step 1: Fetch host's own properties
+    const { data: propData } = await supabase
       .from("properties")
       .select("*")
       .eq("host_id", user?.id)
       .order("id");
-    const nextListings = data || [];
-    setListings(nextListings);
-    setListingStatus(Object.fromEntries(nextListings.map(p => [p.id, p.status || "active"])));
+    const hostListings = propData || [];
+    setListings(hostListings);
+    setListingStatus(Object.fromEntries(hostListings.map(p => [p.id, p.status || "active"])));
+
+    // Step 2: Extract property IDs
+    const propertyIds = hostListings.map(p => p.id);
+
+    // Step 3: Fetch bookings & reviews scoped to host's properties only
+    if (propertyIds.length > 0) {
+      const [bookingsRes, reviewsRes] = await Promise.all([
+        supabase
+          .from("bookings")
+          .select("*")
+          .in("property_id", propertyIds)
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("reviews")
+          .select("*")
+          .in("property_id", propertyIds)
+          .order("created_at", { ascending: false }),
+      ]);
+      setBookings(bookingsRes.data || []);
+      setReviews(reviewsRes.data || []);
+    } else {
+      // No properties → no bookings or reviews
+      setBookings([]);
+      setReviews([]);
+    }
+
+    setLoading(false);
   }
 
   async function deleteListing(id: number) {
@@ -400,9 +411,16 @@ export default function HostDashboard() {
           {activeTab === "overview" && (
             <div>
               <span className="section-label" style={{ display: "block", marginBottom: 8 }}>Dashboard</span>
-              <h1 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 40, fontWeight: 300, marginBottom: 32 }}>
-                Welcome, <em style={{ color: "#c9a96e" }}>{user?.firstName}!</em>
-              </h1>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 32, flexWrap: "wrap", gap: 16 }}>
+                <h1 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 40, fontWeight: 300, margin: 0 }}>
+                  Welcome, <em style={{ color: "#c9a96e" }}>{user?.firstName}!</em>
+                </h1>
+                <Link href="/host/create-listing" style={{ textDecoration: "none" }}>
+                  <button className="action-btn btn-gold" style={{ padding: "14px 32px", fontSize: 14 }}>
+                    {listings.length === 0 ? "Start Hosting →" : "+ Add New Property"}
+                  </button>
+                </Link>
+              </div>
 
               <div className="stats-grid">
                 {[
