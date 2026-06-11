@@ -4,32 +4,39 @@ import { useEffect, useState } from "react";
 import { useUser, UserButton } from "@clerk/nextjs";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 
 export default function CalendarIndexPage() {
-  const { user } = useUser();
-  const router = useRouter();
+  const { user, isLoaded } = useUser();
   const [loading, setLoading] = useState(true);
   const [properties, setProperties] = useState<any[]>([]);
 
   useEffect(() => {
-    if (!user?.id) return;
-    
+    if (!isLoaded) return;
+
+    const userId = user?.id;
+    if (!userId) {
+      setLoading(false);
+      return;
+    }
+
     async function fetchProperties() {
-      const { data } = await supabase
+      console.log("Clerk User:", userId);
+
+      const { data, error } = await supabase
         .from("properties")
         .select("id, title, image")
-        .eq("host_id", user?.id)
+        .eq("host_id", userId)
         .order("id");
-        
-      if (data && data.length > 0) {
-        setProperties(data);
-      }
+
+      console.log("Properties:", data);
+      console.log("Error:", error);
+
+      setProperties(data || []);
       setLoading(false);
     }
-    
+
     fetchProperties();
-  }, [user?.id]);
+  }, [isLoaded, user?.id]);
 
   if (loading) {
     return (
