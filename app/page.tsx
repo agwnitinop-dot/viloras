@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { useAuth, useUser, SignInButton, SignUpButton, UserButton } from "@clerk/nextjs";
+import { useAuth, useUser, SignInButton, SignUpButton, UserButton, SignOutButton } from "@clerk/nextjs";
 import { convertLegacyPriceToINR, formatINR } from "@/lib/preferences";
 
 const categories = [
@@ -101,6 +101,28 @@ export default function Home() {
   const [hostPropertyCount, setHostPropertyCount] = useState<number | null>(null);
   const [showFooterLang, setShowFooterLang] = useState(false);
   const [showFooterCurrency, setShowFooterCurrency] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Close mobile menu on ESC press
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileMenuOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  // Disable background scrolling when drawer is open
+  useEffect(() => {
+    if (mobileMenuOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [mobileMenuOpen]);
 
   useEffect(() => {
     async function fetchProperties() {
@@ -263,9 +285,160 @@ export default function Home() {
         .prefs-select { width: 100%; background: #121212; border: 1px solid rgba(255,255,255,0.12); color: #fff; border-radius: 10px; padding: 10px 12px; font-family: 'DM Sans', sans-serif; margin-bottom: 12px; outline: none; }
         input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1) opacity(0.5); cursor: pointer; }
         input[type="date"]::-webkit-datetime-edit { color: rgba(255,255,255,0.5); }
+        .desktop-auth {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+        }
+        .hamburger {
+          display: none;
+          background: none;
+          border: none;
+          cursor: pointer;
+          width: 48px;
+          height: 48px;
+          position: relative;
+          z-index: 310;
+          flex-direction: column;
+          justify-content: center;
+          align-items: center;
+          gap: 6px;
+          padding: 0;
+        }
+        .hamburger-line {
+          width: 24px;
+          height: 2px;
+          background-color: #c9a96e;
+          transition: all 0.3s ease;
+        }
+        .hamburger.open .hamburger-line:nth-child(1) {
+          transform: translateY(8px) rotate(45deg);
+        }
+        .hamburger.open .hamburger-line:nth-child(2) {
+          opacity: 0;
+        }
+        .hamburger.open .hamburger-line:nth-child(3) {
+          transform: translateY(-8px) rotate(-45deg);
+        }
+        .drawer-overlay {
+          position: fixed;
+          inset: 0;
+          background: rgba(0, 0, 0, 0.65);
+          backdrop-filter: blur(8px);
+          z-index: 299;
+          opacity: 0;
+          pointer-events: none;
+          transition: opacity 0.35s ease;
+        }
+        .drawer-overlay.open {
+          opacity: 1;
+          pointer-events: auto;
+        }
+        .drawer-container {
+          position: fixed;
+          top: 0;
+          right: 0;
+          bottom: 0;
+          width: 320px;
+          max-width: 100%;
+          background: #080808;
+          border-left: 1px solid rgba(201, 169, 110, 0.15);
+          z-index: 300;
+          display: flex;
+          flex-direction: column;
+          padding: 32px;
+          transform: translateX(100%);
+          transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+          overflow-y: auto;
+        }
+        .drawer-container.open {
+          transform: translateX(0);
+        }
+        .drawer-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 24px;
+          padding-bottom: 16px;
+          border-bottom: 1px solid rgba(201, 169, 110, 0.15);
+        }
+        .drawer-close-btn {
+          background: none;
+          border: none;
+          color: rgba(255, 255, 255, 0.65);
+          font-size: 24px;
+          cursor: pointer;
+          padding: 8px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: color 0.2s;
+        }
+        .drawer-close-btn:hover {
+          color: #c9a96e;
+        }
+        .drawer-brand {
+          font-family: 'DM Sans', sans-serif;
+          font-size: 14px;
+          font-weight: 600;
+          letter-spacing: 5px;
+          text-transform: uppercase;
+          background: linear-gradient(135deg, #c9a96e, #f0d898);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+          background-clip: text;
+        }
+        .drawer-section {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+        }
+        .drawer-section-label {
+          font-family: 'DM Sans', sans-serif;
+          font-size: 10px;
+          font-weight: 600;
+          letter-spacing: 2px;
+          color: #c9a96e;
+          text-transform: uppercase;
+          margin-bottom: 8px;
+          opacity: 0.8;
+        }
+        .mobile-nav-link {
+          display: flex;
+          align-items: center;
+          width: 100%;
+          min-height: 48px;
+          font-family: 'DM Sans', sans-serif;
+          font-size: 14px;
+          font-weight: 500;
+          letter-spacing: 1.5px;
+          text-transform: uppercase;
+          color: rgba(255, 255, 255, 0.7);
+          background: none;
+          border: none;
+          cursor: pointer;
+          text-decoration: none;
+          transition: color 0.2s, padding-left 0.2s;
+          padding: 8px 0;
+          text-align: left;
+        }
+        .mobile-nav-link:hover,
+        .mobile-nav-link:active {
+          color: #c9a96e;
+          padding-left: 8px;
+        }
+        .drawer-divider {
+          height: 1px;
+          background: rgba(201, 169, 110, 0.12);
+          margin: 20px 0;
+          width: 100%;
+        }
+
         @media (max-width: 900px) {
           .nav-links { display: none; }
           .mobile-search-link { display: flex; }
+          .desktop-auth { display: none; }
+          .hamburger { display: flex; }
           .grid-4 { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
           .why-grid { grid-template-columns: 1fr; }
           .dest-grid { grid-template-columns: 1fr 1fr; grid-template-rows: auto; }
@@ -305,20 +478,149 @@ export default function Home() {
           </div>
           <div className="nav-actions">
             <Link href="/search" className="mobile-search-link" aria-label="Search">🔍</Link>
-            {!isSignedIn ? (
-              <>
-                <SignInButton mode="modal"><button className="btn-outline">Sign In</button></SignInButton>
-                <SignUpButton mode="modal"><button className="btn-gold">Join Free</button></SignUpButton>
-              </>
-            ) : (
-              <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                <Link href="/dashboard" style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.5)", textDecoration: "none" }}>{user?.firstName}</Link>
-                <UserButton appearance={{ variables: { colorPrimary: "#c9a96e" } }} />
-              </div>
-            )}
+            <div className="desktop-auth">
+              {!isSignedIn ? (
+                <>
+                  <SignInButton mode="modal"><button className="btn-outline">Sign In</button></SignInButton>
+                  <SignUpButton mode="modal"><button className="btn-gold">Join Free</button></SignUpButton>
+                </>
+              ) : (
+                <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+                  <Link href="/dashboard" style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.5)", textDecoration: "none" }}>{user?.firstName}</Link>
+                  <UserButton appearance={{ variables: { colorPrimary: "#c9a96e" } }} />
+                </div>
+              )}
+            </div>
+
+            {/* Hamburger button */}
+            <button 
+              className={`hamburger ${mobileMenuOpen ? "open" : ""}`}
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label="Toggle menu"
+              aria-expanded={mobileMenuOpen}
+            >
+              <div className="hamburger-line" />
+              <div className="hamburger-line" />
+              <div className="hamburger-line" />
+            </button>
           </div>
         </div>
       </nav>
+
+      {/* MOBILE DRAWER OVERLAY */}
+      <div 
+        className={`drawer-overlay ${mobileMenuOpen ? "open" : ""}`} 
+        onClick={() => setMobileMenuOpen(false)} 
+      />
+
+      {/* MOBILE DRAWER CONTAINER */}
+      <div className={`drawer-container ${mobileMenuOpen ? "open" : ""}`} aria-hidden={!mobileMenuOpen}>
+        {/* Drawer header */}
+        <div className="drawer-header">
+          <button 
+            className="drawer-close-btn" 
+            onClick={() => setMobileMenuOpen(false)}
+            aria-label="Close menu"
+          >
+            ✕
+          </button>
+          <span className="drawer-brand">VILORA</span>
+        </div>
+
+        {/* EXPLORE Section */}
+        <div className="drawer-section">
+          <span className="drawer-section-label">EXPLORE</span>
+          <button className="mobile-nav-link" onClick={() => { scrollTo("properties"); setMobileMenuOpen(false); }}>
+            Discover
+          </button>
+          <button className="mobile-nav-link" onClick={() => { scrollTo("experiences"); setMobileMenuOpen(false); }}>
+            Experiences
+          </button>
+          <button className="mobile-nav-link" onClick={() => { scrollTo("destinations"); setMobileMenuOpen(false); }}>
+            Destinations
+          </button>
+          <button className="mobile-nav-link" onClick={() => { scrollTo("map"); setMobileMenuOpen(false); }}>
+            Map
+          </button>
+          <Link href="/search" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
+            Search
+          </Link>
+        </div>
+
+        <div className="drawer-divider" />
+
+        {/* HOST TOOLS Section */}
+        <div className="drawer-section">
+          <span className="drawer-section-label">HOST TOOLS</span>
+          {isSignedIn && hostPropertyCount !== null && hostPropertyCount > 0 ? (
+            <>
+              <Link href="/host/dashboard" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
+                Host Dashboard
+              </Link>
+              <Link href="/dashboard" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
+                Guest Dashboard
+              </Link>
+              <Link href="/host/reviews" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
+                Reviews
+              </Link>
+            </>
+          ) : (
+            <Link href="/host/create-listing" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
+              Start Hosting
+            </Link>
+          )}
+        </div>
+
+        <div className="drawer-divider" />
+
+        {/* ACCOUNT Section */}
+        <div className="drawer-section">
+          <span className="drawer-section-label">ACCOUNT</span>
+          {!isSignedIn ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 8 }}>
+              <SignInButton mode="modal">
+                <button className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
+                  Sign In
+                </button>
+              </SignInButton>
+              <SignUpButton mode="modal">
+                <button 
+                  className="mobile-nav-link" 
+                  style={{ 
+                    background: "linear-gradient(135deg, #c9a96e 0%, #a07840 100%)", 
+                    color: "#080808", 
+                    borderRadius: "30px", 
+                    justifyContent: "center",
+                    padding: "10px 24px",
+                    fontWeight: 600
+                  }} 
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  Join Free
+                </button>
+              </SignUpButton>
+            </div>
+          ) : (
+            <>
+              <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "8px 0" }}>
+                <UserButton appearance={{ variables: { colorPrimary: "#c9a96e" } }} />
+                <Link href="/dashboard" className="mobile-nav-link" style={{ textTransform: "none", padding: 0, minHeight: "auto", display: "inline" }} onClick={() => setMobileMenuOpen(false)}>
+                  👤 Profile ({user?.firstName})
+                </Link>
+              </div>
+              <SignOutButton>
+                <button 
+                  className="mobile-nav-link" 
+                  style={{ color: "#e07070", display: "flex", alignItems: "center", gap: 8 }}
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  ↪ Sign Out
+                </button>
+              </SignOutButton>
+            </>
+          )}
+        </div>
+      </div>
 
       {/* HERO */}
       <section className="hero">
