@@ -557,11 +557,11 @@ export default function Home() {
               <Link href="/host/dashboard" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
                 Host Dashboard
               </Link>
-              <Link href="/dashboard" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
-                Guest Dashboard
-              </Link>
               <Link href="/host/reviews" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
                 Reviews
+              </Link>
+              <Link href="/host/create-listing" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
+                + Add New Property
               </Link>
             </>
           ) : (
@@ -602,11 +602,14 @@ export default function Home() {
             </div>
           ) : (
             <>
+              <Link href="/dashboard" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
+                Guest Dashboard
+              </Link>
               <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "8px 0" }}>
                 <UserButton appearance={{ variables: { colorPrimary: "#c9a96e" } }} />
-                <Link href="/dashboard" className="mobile-nav-link" style={{ textTransform: "none", padding: 0, minHeight: "auto", display: "inline" }} onClick={() => setMobileMenuOpen(false)}>
+                <span className="mobile-nav-link" style={{ textTransform: "none", padding: 0, minHeight: "auto", display: "inline" }}>
                   👤 Profile ({user?.firstName})
-                </Link>
+                </span>
               </div>
               <SignOutButton>
                 <button 
