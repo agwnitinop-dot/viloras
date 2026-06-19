@@ -8,16 +8,16 @@ import { useAuth, useUser, SignInButton, SignUpButton, UserButton, SignOutButton
 import { convertLegacyPriceToINR, formatINR } from "@/lib/preferences";
 
 const categories = [
-  { icon: "🏖️", label: "Beachfront", count: "2,847" },
-  { icon: "⛰️", label: "Mountain", count: "1,923" },
-  { icon: "🏙️", label: "City", count: "4,201" },
-  { icon: "🌴", label: "Tropical", count: "1,456" },
-  { icon: "🏡", label: "Countryside", count: "987" },
-  { icon: "🏊", label: "Pool", count: "3,102" },
-  { icon: "🌊", label: "Lakefront", count: "756" },
-  { icon: "🎿", label: "Ski-in/out", count: "432" },
-  { icon: "🛖", label: "Cabins", count: "1,234" },
-  { icon: "🌇", label: "Rooftop", count: "678" },
+  { icon: "🏖️", label: "Beachfront" },
+  { icon: "⛰️", label: "Mountain" },
+  { icon: "🌆", label: "City" },
+  { icon: "🌴", label: "Tropical" },
+  { icon: "🏡", label: "Countryside" },
+  { icon: "🏊", label: "Pool" },
+  { icon: "🌊", label: "Lakefront" },
+  { icon: "⛷️", label: "Ski-in/out" },
+  { icon: "🏕️", label: "Cabins" },
+  { icon: "🌇", label: "Rooftop" },
 ];
 
 const heroSlides = [
@@ -728,7 +728,6 @@ export default function Home() {
               <button key={cat.label} className={`cat-pill ${activeCategory === cat.label ? "active" : ""}`} onClick={() => setActiveCategory(cat.label)}>
                 <span style={{ fontSize: 16 }}>{cat.icon}</span>
                 <span>{cat.label}</span>
-                <span style={{ fontSize: 9, opacity: 0.5 }}>{cat.count}</span>
               </button>
             ))}
           </div>
