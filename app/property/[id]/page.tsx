@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, use, useEffect } from "react";
+import { logger } from "@/lib/logger";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useUser, SignInButton } from "@clerk/nextjs";
@@ -469,9 +470,10 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
           },
           theme: { color: "#c9a96e" },
           handler: async (response: any) => {
-            setPaymentId(response.razorpay_payment_id);
-            await saveBooking(response.razorpay_payment_id);
-          },
+              logger.info('✅ Payment successful, payment ID:', response.razorpay_payment_id);
+              setPaymentId(response.razorpay_payment_id);
+              await saveBooking(response.razorpay_payment_id);
+            },
           modal: { ondismiss: () => setBookingLoading(false) },
         });
         rzp.open();
@@ -486,6 +488,8 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
 
   async function saveBooking(razorpayPaymentId: string) {
     try {
+      // ── Step 1: Create booking via existing /api/bookings endpoint ──
+      logger.info("📝 Calling /api/bookings to create booking…");
       const response = await fetch("/api/bookings", {
         method: "POST",
         headers: {
@@ -512,6 +516,7 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => null);
+        logger.error("❌ Booking API returned non-OK status:", response.status, errorData);
         setBookingError(errorData?.error || "Booking failed. Please contact support.");
         return;
       }
@@ -519,12 +524,54 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
       const result = await response.json();
 
       if (result.success) {
+        logger.info("✅ Booking inserted successfully");
+
+        // ── Step 2: Dispatch confirmation email via /api/send-email ──
+        const guestEmail = user?.emailAddresses?.[0]?.emailAddress;
+        const guestName = user?.fullName || "Guest";
+
+        logger.info("📧 Calling send-email API for:", guestEmail);
+
+        try {
+          const emailRes = await fetch("/api/send-email", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              guestEmail,
+              guestName,
+              propertyTitle: property?.title,
+              propertyLocation: property?.location,
+              checkIn,
+              checkOut,
+              guests,
+              nights,
+              total: totalINR,
+              totalINR,
+              paymentId: razorpayPaymentId,
+            }),
+          });
+
+          const emailResult = await emailRes.json();
+
+          if (emailResult.success) {
+            logger.info("✅ Email queued successfully, ID:", emailResult.id);
+          } else {
+            logger.error("⚠️ Email API returned error:", emailResult.error);
+          }
+        } catch (emailErr) {
+          // Email failure should NOT block the booking confirmation
+          logger.error("⚠️ Email dispatch failed (non-blocking):", emailErr);
+        }
+
+        // ── Step 3: Show confirmation screen only after email processing ──
         setShowPaymentModal(false);
         setBookingSuccess(true);
       } else {
+        logger.error("❌ Booking creation failed:", result.error);
         setBookingError(result.error || "Booking could not be completed. Please try again.");
       }
-    } catch {
+    } catch (err) {
+      logger.error("❌ saveBooking failed:", err);
       setBookingError("Network error — payment was successful but booking save failed. Please contact support.");
     }
   }

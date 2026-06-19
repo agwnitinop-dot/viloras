@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
+import { logger } from "@/lib/logger";
 
 export async function POST(req: Request) {
   try {
@@ -77,6 +78,7 @@ export async function POST(req: Request) {
       .single();
 
     if (dbError) throw dbError;
+    logger.info("✅ Booking inserted into Supabase, ID:", booking?.id);
 
     // 3. Sync to Calendar (Upsert booked dates)
     const datesToSync = [];
@@ -98,12 +100,15 @@ export async function POST(req: Request) {
         .upsert(datesToSync, { onConflict: "property_id,date" });
         
       if (syncError) {
-        console.error("Calendar sync error:", syncError);
+        logger.error("❌ Calendar sync error:", syncError);
+      } else {
+        logger.info("✅ Calendar synced for", datesToSync.length, "dates");
       }
     }
 
     return NextResponse.json({ success: true, booking });
   } catch (error: any) {
+    logger.error("❌ Bookings API error:", error.message);
     return NextResponse.json(
       { success: false, error: error.message },
       { status: 500 }

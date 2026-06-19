@@ -1,10 +1,12 @@
 import { Resend } from "resend";
 import { NextRequest, NextResponse } from "next/server";
 import { formatINR } from "@/lib/preferences";
+import { logger } from "@/lib/logger";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 export async function POST(req: NextRequest) {
+  logger.info("📨 SEND EMAIL API REACHED");
   try {
     const {
       guestEmail,
@@ -20,6 +22,7 @@ export async function POST(req: NextRequest) {
       paymentId,
     } = await req.json();
     const paidTotalINR = Number(totalINR ?? total ?? 0);
+    logger.info("📤 Sending email to:", guestEmail);
 
     const formatDate = (dateStr: string) =>
       new Date(dateStr).toLocaleDateString("en-US", {
@@ -185,13 +188,14 @@ export async function POST(req: NextRequest) {
     });
 
     if (error) {
-      console.error("Email error:", error);
+      logger.error("❌ Resend email error:", error);
       return NextResponse.json({ error: "Failed to send email" }, { status: 500 });
     }
 
+    logger.info("✅ Email queued successfully, Resend ID:", data?.id);
     return NextResponse.json({ success: true, id: data?.id });
   } catch (error) {
-    console.error("Email route error:", error);
+    logger.error("❌ Email route unhandled error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
