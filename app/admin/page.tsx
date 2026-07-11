@@ -17,6 +17,8 @@ interface Booking {
   total_price: number;
   status: string;
   created_at: string;
+  user_name?: string;
+  property_title?: string;
 }
 
 interface Review {
@@ -27,6 +29,28 @@ interface Review {
   rating: number;
   text: string;
   created_at: string;
+}
+
+interface Payout {
+  id: number;
+  booking_id: number;
+  property_id: number;
+  host_id: string;
+  total_booking_amount: number;
+  vilora_commission: number;
+  host_payout_amount: number;
+  status: string;
+  release_date: string;
+  settlement_received: boolean;
+  settlement_date: string | null;
+  paid_at: string | null;
+  payment_method: string | null;
+  transaction_reference: string | null;
+  notes: string | null;
+  created_at: string;
+  host_name?: string;
+  host_details_complete?: boolean;
+  host_payout_method?: any;
 }
 
 const propertyNames: { [key: number]: string } = {
@@ -57,12 +81,26 @@ export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState("overview");
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
+  const [payouts, setPayouts] = useState<Payout[]>([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState("");
   const [toastType, setToastType] = useState<"success" | "error">("success");
   const [bookingFilter, setBookingFilter] = useState("all");
+  const [payoutFilter, setPayoutFilter] = useState("all");
   const [propertyFilter, setPropertyFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [payoutActionLoading, setPayoutActionLoading] = useState(false);
+
+  // Release payment modal state
+  const [showReleaseModal, setShowReleaseModal] = useState(false);
+  const [selectedPayout, setSelectedPayout] = useState<Payout | null>(null);
+  const [paymentMethodInput, setPaymentMethodInput] = useState("UPI");
+  const [transactionRefInput, setTransactionRefInput] = useState("");
+  const [adminNotesInput, setAdminNotesInput] = useState("");
+
+  // View detail modal state
+  const [showDetailModal, setShowDetailModal] = useState(false);
+  const [detailPayout, setDetailPayout] = useState<any | null>(null);
 
   useEffect(() => {
     if (user) {
@@ -96,7 +134,79 @@ async function checkAdmin() {
     ]);
     setBookings(bookingsRes.data || []);
     setReviews(reviewsRes.data || []);
+
+    // Fetch payouts using custom API route to ensure join/scope compatibility
+    try {
+      const res = await fetch(`/api/payouts?user_id=${user?.id}`);
+      const data = await res.json();
+      if (data.payouts) {
+        setPayouts(data.payouts);
+      }
+    } catch (err: any) {
+      console.error("Error fetching payouts:", err);
+    }
+
     setLoading(false);
+  }
+
+  async function handleMarkSettlement(payoutId: number) {
+    setPayoutActionLoading(true);
+    try {
+      const res = await fetch("/api/payouts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userId: user?.id,
+          payoutId,
+          action: "mark_settlement"
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        showToast("✅ Settlement received successfully!");
+        setPayouts(prev => prev.map(p => p.id === payoutId ? data.payout : p));
+      } else {
+        showToast(data.error || "Failed to mark settlement", "error");
+      }
+    } catch (err: any) {
+      showToast("Error updating settlement status", "error");
+    } finally {
+      setPayoutActionLoading(false);
+    }
+  }
+
+  async function handleReleasePayout() {
+    if (!selectedPayout) return;
+    setPayoutActionLoading(true);
+    try {
+      const res = await fetch("/api/payouts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userId: user?.id,
+          payoutId: selectedPayout.id,
+          action: "release_payment",
+          paymentMethod: paymentMethodInput,
+          transactionReference: transactionRefInput,
+          adminNotes: adminNotesInput
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        showToast("💎 Host payment released successfully!");
+        setPayouts(prev => prev.map(p => p.id === selectedPayout.id ? data.payout : p));
+        setShowReleaseModal(false);
+        setSelectedPayout(null);
+        setTransactionRefInput("");
+        setAdminNotesInput("");
+      } else {
+        showToast(data.error || "Failed to release payment", "error");
+      }
+    } catch (err: any) {
+      showToast("Error releasing payment", "error");
+    } finally {
+      setPayoutActionLoading(false);
+    }
   }
 
   async function updateBookingStatus(id: number, status: string) {
@@ -216,6 +326,12 @@ async function checkAdmin() {
         .status-confirmed { background: rgba(100,200,100,0.08); color: #7dcf7d; border: 1px solid rgba(100,200,100,0.15); }
         .status-cancelled { background: rgba(200,80,80,0.08); color: #e07070; border: 1px solid rgba(200,80,80,0.15); }
         .status-completed { background: rgba(100,150,255,0.08); color: #7aacff; border: 1px solid rgba(100,150,255,0.15); }
+        .status-payout-pending_settlement { background: rgba(234,179,8,0.1); color: #eab308; border: 1px solid rgba(234,179,8,0.2); }
+        .status-payout-ready_for_release { background: rgba(59,130,246,0.1); color: #60a5fa; border: 1px solid rgba(59,130,246,0.2); }
+        .status-payout-paid { background: rgba(34,197,94,0.1); color: #4ade80; border: 1px solid rgba(34,197,94,0.2); }
+        .status-payout-cancelled { background: rgba(239,68,68,0.1); color: #f87171; border: 1px solid rgba(239,68,68,0.2); }
+        .status-payout-verified { background: rgba(16,185,129,0.1); color: #10b981; border: 1px solid rgba(16,185,129,0.2); }
+        .status-payout-missing { background: rgba(249,115,22,0.1); color: #f97316; border: 1px solid rgba(249,115,22,0.2); }
         .action-btn { padding: 6px 12px; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 11px; cursor: pointer; border: none; transition: all 0.2s; white-space: nowrap; }
         .btn-confirm { background: rgba(100,200,100,0.12); color: #7dcf7d; border: 1px solid rgba(100,200,100,0.2) !important; }
         .btn-confirm:hover { background: rgba(100,200,100,0.2); }
@@ -281,6 +397,7 @@ async function checkAdmin() {
             {[
               { id: "overview", icon: "📊", label: "Overview" },
               { id: "bookings", icon: "📅", label: "All Bookings", badge: pendingBookings.length },
+              { id: "payouts", icon: "💳", label: "Payouts", badge: payouts.filter(p => p.status === "pending_settlement" || p.status === "ready_for_release").length },
               { id: "properties", icon: "🏠", label: "Properties" },
               { id: "analytics", icon: "📈", label: "Analytics" },
               { id: "reviews", icon: "⭐", label: "Reviews" },
@@ -535,6 +652,267 @@ async function checkAdmin() {
                   </div>
                 ))}
               </div>
+            </div>
+          )}
+
+          {/* PAYOUTS */}
+          {activeTab === "payouts" && (
+            <div>
+              <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 10, letterSpacing: 4, textTransform: "uppercase", color: "#c9a96e", display: "block", marginBottom: 8 }}>Management</span>
+              <h1 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 40, fontWeight: 300, marginBottom: 28 }}>Payout <em style={{ color: "#c9a96e" }}>Management</em></h1>
+
+              {/* Filters */}
+              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 20, alignItems: "center" }}>
+                <input className="search-input" placeholder="Search by Host ID or Booking ID..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} style={{ width: 280 }} />
+                {["all", "pending_settlement", "ready_for_release", "paid"].map(f => (
+                  <button key={f} className={`filter-btn ${payoutFilter === f ? "active" : ""}`} onClick={() => setPayoutFilter(f)}>
+                    {f === "all" ? "All" : f === "pending_settlement" ? "Pending Settlement" : f === "ready_for_release" ? "Ready for Release" : "Paid"} ({f === "all" ? payouts.length : payouts.filter(p => p.status === f).length})
+                  </button>
+                ))}
+              </div>
+
+              <div className="table-wrap">
+                <div className="table-header" style={{ gridTemplateColumns: "0.8fr 1.3fr 1fr 1fr 0.9fr 1fr 1fr 1.1fr 1.1fr 1.3fr 2fr" }}>
+                  <span>Booking ID</span>
+                  <span>Property Title</span>
+                  <span>Host Name</span>
+                  <span>Host ID</span>
+                  <span>Booking Amount</span>
+                  <span>Vilora Commission</span>
+                  <span>Host Earnings</span>
+                  <span>Release Date</span>
+                  <span>Payment Details</span>
+                  <span>Status</span>
+                  <span>Action</span>
+                </div>
+                {payouts
+                  .filter(p => {
+                    const matchesStatus = payoutFilter === "all" || p.status === payoutFilter;
+                    const matchesSearch = !searchQuery || String(p.booking_id).includes(searchQuery) || p.host_id.toLowerCase().includes(searchQuery.toLowerCase());
+                    return matchesStatus && matchesSearch;
+                  })
+                  .length === 0 ? (
+                  <div style={{ padding: "40px", textAlign: "center", fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.3)" }}>No payouts found</div>
+                ) : payouts
+                    .filter(p => {
+                      const matchesStatus = payoutFilter === "all" || p.status === payoutFilter;
+                      const matchesSearch = !searchQuery || String(p.booking_id).includes(searchQuery) || p.host_id.toLowerCase().includes(searchQuery.toLowerCase());
+                      return matchesStatus && matchesSearch;
+                    })
+                    .map(p => {
+                      const bookingItem = bookings.find(b => b.id === p.booking_id);
+                      const propName = propertyNames[p.property_id] || `Property #${p.property_id}`;
+                      const checkoutDate = p.release_date ? new Date(p.release_date) : null;
+                      const checkOutPassed = checkoutDate ? new Date() >= new Date(checkoutDate.getTime() + 24 * 60 * 60 * 1000) : false;
+                      const eligibleToRelease = p.settlement_received && checkOutPassed;
+                      const hostName = p.host_name || "Host";
+
+                      return (
+                        <div key={p.id} className="table-row" style={{ gridTemplateColumns: "0.8fr 1.3fr 1fr 1fr 0.9fr 1fr 1fr 1.1fr 1.1fr 1.3fr 2fr", fontSize: 12 }}>
+                          <span style={{ fontFamily: "'DM Sans', sans-serif" }}>#{p.booking_id}</span>
+                          <span style={{ fontFamily: "'Cormorant Garamond', serif" }}>{propName.split(" ").slice(0, 2).join(" ")}</span>
+                          <span style={{ color: "rgba(255,255,255,0.75)" }}>{hostName}</span>
+                          <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 10, color: "rgba(255,255,255,0.4)" }} title={p.host_id}>
+                            {p.host_id.substring(0, 8)}...
+                          </span>
+                          <span className="gold">{formatINR(p.total_booking_amount)}</span>
+                          <span style={{ color: "rgba(255,255,255,0.4)" }}>{formatINR(p.vilora_commission)}</span>
+                          <span className="gold">{formatINR(p.host_payout_amount)}</span>
+                          <span style={{ fontSize: 11, color: "rgba(255,255,255,0.4)" }}>{formatDate(p.release_date)}</span>
+                          <span>
+                            <span className={`status-badge status-payout-${p.host_details_complete ? "verified" : "missing"}`} style={{ fontSize: 9, padding: "2px 6px" }}>
+                              {p.host_details_complete ? "🟢 Verified" : "🔴 Missing"}
+                            </span>
+                          </span>
+                          <span>
+                             <span className={`status-badge status-payout-${p.status}`} style={{ fontSize: 9, padding: "2px 6px" }}>
+                               {p.status === "pending_settlement" ? "🟡 Pending Settlement" :
+                                p.status === "ready_for_release" ? "🔵 Ready for Release" :
+                                p.status === "paid" ? "🟢 Paid" : "🔴 Cancelled"}
+                             </span>
+                          </span>
+                          <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                            <button
+                              className="action-btn btn-outline"
+                              onClick={() => {
+                                setDetailPayout(p);
+                                setShowDetailModal(true);
+                              }}
+                              style={{ border: "1px solid rgba(255,255,255,0.1)" }}
+                            >
+                              Details
+                            </button>
+                            {p.status === "pending_settlement" && !p.settlement_received && (
+                              <button
+                                className="action-btn btn-confirm"
+                                onClick={() => handleMarkSettlement(p.id)}
+                                disabled={payoutActionLoading}
+                              >
+                                Mark Settled
+                              </button>
+                            )}
+                            {p.status !== "paid" && (
+                              <button
+                                className="action-btn btn-gold"
+                                disabled={!eligibleToRelease || !p.host_details_complete || payoutActionLoading}
+                                onClick={() => {
+                                  setSelectedPayout(p);
+                                  setShowReleaseModal(true);
+                                }}
+                                title={!p.host_details_complete ? "Host payout details are incomplete. Do not allow payout release." : ""}
+                                style={{
+                                  opacity: (eligibleToRelease && p.host_details_complete) ? 1 : 0.4,
+                                  cursor: (eligibleToRelease && p.host_details_complete) ? "pointer" : "not-allowed"
+                                }}
+                              >
+                                Release
+                              </button>
+                            )}
+                            {p.status === "paid" && (
+                              <span style={{ color: "#7aacff", fontSize: 11 }}>Paid ({p.payment_method})</span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+              </div>
+
+              {/* Release manual payment Modal Overlay */}
+              {showReleaseModal && selectedPayout && (
+                <div className="modal-overlay" onClick={e => e.target === e.currentTarget && setShowReleaseModal(false)}>
+                  <div className="modal-box" style={{ background: "#0c0c0c", border: "1px solid #c9a96e" }}>
+                    <h3 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, color: "#c9a96e", marginBottom: 20 }}>Release Host Payout</h3>
+                    
+                    <div style={{ marginBottom: 16 }}>
+                      <label style={{ display: "block", fontSize: 12, color: "rgba(255,255,255,0.4)", marginBottom: 6 }}>Payment Method</label>
+                      <select 
+                        value={paymentMethodInput} 
+                        onChange={e => setPaymentMethodInput(e.target.value)}
+                        style={{ width: "100%", padding: 10, background: "#161616", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, color: "#fff" }}
+                      >
+                        <option value="UPI">UPI Transfer</option>
+                        <option value="NEFT">NEFT Bank Transfer</option>
+                        <option value="IMPS">IMPS Instant Transfer</option>
+                        <option value="Manual Cash/Cheque">Manual Cash/Cheque</option>
+                      </select>
+                    </div>
+
+                    <div style={{ marginBottom: 16 }}>
+                      <label style={{ display: "block", fontSize: 12, color: "rgba(255,255,255,0.4)", marginBottom: 6 }}>Transaction Reference / ID</label>
+                      <input 
+                        type="text"
+                        value={transactionRefInput}
+                        onChange={e => setTransactionRefInput(e.target.value)}
+                        placeholder="e.g. UTR Number or Txn ID"
+                        style={{ width: "100%", padding: 10, background: "#161616", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, color: "#fff", outline: "none" }}
+                      />
+                    </div>
+
+                    <div style={{ marginBottom: 24 }}>
+                      <label style={{ display: "block", fontSize: 12, color: "rgba(255,255,255,0.4)", marginBottom: 6 }}>Admin Notes</label>
+                      <textarea
+                        value={adminNotesInput}
+                        onChange={e => setAdminNotesInput(e.target.value)}
+                        placeholder="Notes on UPI id, account verification, transfer status..."
+                        style={{ width: "100%", padding: 10, background: "#161616", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, color: "#fff", minHeight: 80, outline: "none", resize: "none" }}
+                      />
+                    </div>
+
+                    <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+                      <button className="action-btn btn-outline" onClick={() => setShowReleaseModal(false)}>Cancel</button>
+                      <button className="action-btn btn-gold" onClick={handleReleasePayout} disabled={payoutActionLoading}>
+                        Confirm Release Payout
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Payout Details Modal */}
+              {showDetailModal && detailPayout && (
+                <div className="modal-overlay" onClick={e => e.target === e.currentTarget && setShowDetailModal(false)}>
+                  <div className="modal-box" style={{ background: "#0c0c0c", border: "1px solid #c9a96e", maxWidth: 640, width: "100%", maxHeight: "90vh", overflowY: "auto", padding: 36 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24, borderBottom: "1px solid rgba(255,255,255,0.06)", paddingBottom: 16 }}>
+                      <h3 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, color: "#c9a96e", margin: 0 }}>Payout <em style={{ color: "#fff" }}>Details</em></h3>
+                      <button onClick={() => setShowDetailModal(false)} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.4)", fontSize: 20, cursor: "pointer" }}>✕</button>
+                    </div>
+
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
+                      {/* Left Column: Booking & Reservation */}
+                      <div>
+                        <h4 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18, color: "#c9a96e", marginBottom: 12, borderBottom: "1px solid rgba(255,255,255,0.04)", paddingBottom: 6 }}>Booking Information</h4>
+                        <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 13, color: "rgba(255,255,255,0.7)" }}>
+                          <div><span style={{ color: "rgba(255,255,255,0.3)" }}>Booking ID:</span> #{detailPayout.booking_id}</div>
+                          <div><span style={{ color: "rgba(255,255,255,0.3)" }}>Property:</span> {propertyNames[detailPayout.property_id] || `Property #${detailPayout.property_id}`}</div>
+                          <div><span style={{ color: "rgba(255,255,255,0.3)" }}>Guest Name:</span> {bookings.find(b => b.id === detailPayout.booking_id)?.user_name || bookings.find(b => b.id === detailPayout.booking_id)?.user_email || "N/A"}</div>
+                          <div><span style={{ color: "rgba(255,255,255,0.3)" }}>Host Name:</span> {detailPayout.host_name || "Host"}</div>
+                          <div><span style={{ color: "rgba(255,255,255,0.3)" }}>Booking Amount:</span> <span className="gold">{formatINR(detailPayout.total_booking_amount)}</span></div>
+                          <div><span style={{ color: "rgba(255,255,255,0.3)" }}>Vilora Commission:</span> <span style={{ color: "rgba(255,255,255,0.5)" }}>{formatINR(detailPayout.vilora_commission)}</span></div>
+                          <div><span style={{ color: "rgba(255,255,255,0.3)" }}>Host Earnings:</span> <span className="gold" style={{ fontWeight: 600 }}>{formatINR(detailPayout.host_payout_amount)}</span></div>
+                        </div>
+
+                        <h4 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18, color: "#c9a96e", marginTop: 24, marginBottom: 12, borderBottom: "1px solid rgba(255,255,255,0.04)", paddingBottom: 6 }}>Reservation</h4>
+                        <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 13, color: "rgba(255,255,255,0.7)" }}>
+                          <div><span style={{ color: "rgba(255,255,255,0.3)" }}>Check-in:</span> {bookings.find(b => b.id === detailPayout.booking_id)?.check_in ? formatDate(bookings.find(b => b.id === detailPayout.booking_id)!.check_in) : "N/A"}</div>
+                          <div><span style={{ color: "rgba(255,255,255,0.3)" }}>Check-out:</span> {bookings.find(b => b.id === detailPayout.booking_id)?.check_out ? formatDate(bookings.find(b => b.id === detailPayout.booking_id)!.check_out) : "N/A"}</div>
+                          <div><span style={{ color: "rgba(255,255,255,0.3)" }}>Nights:</span> {bookings.find(b => b.id === detailPayout.booking_id) ? getNights(bookings.find(b => b.id === detailPayout.booking_id)!.check_in, bookings.find(b => b.id === detailPayout.booking_id)!.check_out) : "N/A"}</div>
+                        </div>
+                      </div>
+
+                      {/* Right Column: Settlement & Payment */}
+                      <div>
+                        <h4 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18, color: "#c9a96e", marginBottom: 12, borderBottom: "1px solid rgba(255,255,255,0.04)", paddingBottom: 6 }}>Settlement</h4>
+                        <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 13, color: "rgba(255,255,255,0.7)" }}>
+                          <div><span style={{ color: "rgba(255,255,255,0.3)" }}>Settlement Received:</span> {detailPayout.settlement_received ? "🟢 Yes" : "⏳ No"}</div>
+                          <div><span style={{ color: "rgba(255,255,255,0.3)" }}>Settlement Date:</span> {detailPayout.settlement_date ? formatDate(detailPayout.settlement_date) : "—"}</div>
+                          <div><span style={{ color: "rgba(255,255,255,0.3)" }}>Release Date:</span> {detailPayout.release_date ? formatDate(detailPayout.release_date) : "—"}</div>
+                        </div>
+
+                        <h4 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18, color: "#c9a96e", marginTop: 24, marginBottom: 12, borderBottom: "1px solid rgba(255,255,255,0.04)", paddingBottom: 6 }}>Payment Information</h4>
+                        {detailPayout.host_payout_method ? (
+                          <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 13, color: "rgba(255,255,255,0.7)" }}>
+                            <div><span style={{ color: "rgba(255,255,255,0.3)" }}>Preferred Method:</span> <span style={{ textTransform: "uppercase" }}>{detailPayout.host_payout_method.preferred_method || "bank"}</span></div>
+                            {detailPayout.host_payout_method.preferred_method === "upi" ? (
+                              <div><span style={{ color: "rgba(255,255,255,0.3)" }}>UPI ID:</span> {detailPayout.host_payout_method.upi_id || "N/A"}</div>
+                            ) : (
+                              <>
+                                <div><span style={{ color: "rgba(255,255,255,0.3)" }}>Bank Name:</span> {detailPayout.host_payout_method.bank_name || "N/A"}</div>
+                                <div><span style={{ color: "rgba(255,255,255,0.3)" }}>Account Holder:</span> {detailPayout.host_payout_method.account_holder_name || "N/A"}</div>
+                                <div>
+                                  <span style={{ color: "rgba(255,255,255,0.3)" }}>Account Number:</span> {detailPayout.host_payout_method.account_number 
+                                    ? `•••• •••• ${detailPayout.host_payout_method.account_number.slice(-4)}` 
+                                    : "N/A"}
+                                </div>
+                              </>
+                            )}
+                          </div>
+                        ) : (
+                          <div style={{ fontSize: 12, color: "#f97316", fontStyle: "italic" }}>Host has not configured payout details yet.</div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Footer: Release Information */}
+                    <div style={{ marginTop: 28, paddingTop: 20, borderTop: "1px solid rgba(255,255,255,0.06)" }}>
+                      <h4 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18, color: "#c9a96e", marginBottom: 12 }}>Release Information</h4>
+                      {detailPayout.status === "paid" ? (
+                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, fontSize: 13, color: "rgba(255,255,255,0.7)" }}>
+                          <div><span style={{ color: "rgba(255,255,255,0.3)" }}>Payment Method:</span> {detailPayout.payment_method || "N/A"}</div>
+                          <div><span style={{ color: "rgba(255,255,255,0.3)" }}>Transaction Ref:</span> <span style={{ fontFamily: "monospace" }}>{detailPayout.transaction_reference || "N/A"}</span></div>
+                          <div><span style={{ color: "rgba(255,255,255,0.3)" }}>Paid Date:</span> {detailPayout.paid_at ? formatDate(detailPayout.paid_at) : "—"}</div>
+                          <div><span style={{ color: "rgba(255,255,255,0.3)" }}>Admin Notes:</span> {detailPayout.notes || "—"}</div>
+                        </div>
+                      ) : (
+                        <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)", fontStyle: "italic" }}>This payout has not been released yet.</div>
+                      )}
+                    </div>
+
+                    <div style={{ marginTop: 32, display: "flex", justifyContent: "flex-end" }}>
+                      <button onClick={() => setShowDetailModal(false)} className="action-btn btn-gold" style={{ padding: "10px 24px" }}>Close</button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

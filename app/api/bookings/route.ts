@@ -80,6 +80,45 @@ export async function POST(req: Request) {
     if (dbError) throw dbError;
     logger.info("✅ Booking inserted into Supabase, ID:", booking?.id);
 
+    // 2.5 Automatically create a payout record for this booking
+    try {
+      // Get the host_id of the property
+      const { data: propertyData } = await supabase
+        .from("properties")
+        .select("host_id")
+        .eq("id", property_id)
+        .single();
+      
+      const hostId = propertyData?.host_id || "unknown_host";
+      const totalBookingAmt = booking.total_price || total_price || 0;
+      const viloraComm = Number((totalBookingAmt * 0.15).toFixed(2));
+      const hostEarningsAmt = Number((totalBookingAmt - viloraComm).toFixed(2));
+
+      const { error: payoutError } = await supabase
+        .from("payouts")
+        .insert({
+          booking_id: booking.id,
+          property_id: property_id,
+          host_id: hostId,
+          total_booking_amount: totalBookingAmt,
+          vilora_commission: viloraComm,
+          host_payout_amount: hostEarningsAmt,
+          status: "pending_settlement",
+          release_date: check_out,
+          settlement_received: false,
+          settlement_date: null,
+          notes: "Waiting for Razorpay settlement"
+        });
+
+      if (payoutError) {
+        logger.error("❌ Payout creation error:", payoutError);
+      } else {
+        logger.info("✅ Payout record created for booking ID:", booking.id);
+      }
+    } catch (payErr: any) {
+      logger.error("❌ Exception during payout creation:", payErr.message);
+    }
+
     // 3. Sync to Calendar (Upsert booked dates)
     const datesToSync = [];
     let currentDate = new Date(check_in);

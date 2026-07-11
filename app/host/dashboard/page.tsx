@@ -38,6 +38,28 @@ interface Property {
   status?: string;
 }
 
+interface Payout {
+  id: number;
+  booking_id: number;
+  property_id: number;
+  host_id: string;
+  total_booking_amount: number;
+  vilora_commission: number;
+  host_payout_amount: number;
+  status: string;
+  release_date: string;
+  settlement_received: boolean;
+  settlement_date: string | null;
+  paid_at: string | null;
+  payment_method: string | null;
+  transaction_reference: string | null;
+  notes: string | null;
+  created_at: string;
+  host_name?: string;
+  host_details_complete?: boolean;
+  host_payout_method?: any;
+}
+
 const propertyImages: { [key: number]: string } = {
   0: "https://images.unsplash.com/photo-1507089947367-19c1da9775ae?w=400&q=80",
   1: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=400&q=80",
@@ -69,6 +91,7 @@ export default function HostDashboard() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [listings, setListings] = useState<Property[]>([]);
+  const [payouts, setPayouts] = useState<Payout[]>([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState("");
   const [listingStatus, setListingStatus] = useState<{ [key: number]: string }>({});
@@ -79,6 +102,16 @@ export default function HostDashboard() {
   const [actionBooking, setActionBooking] = useState<Booking | null>(null);
   const [actionType, setActionType] = useState<"confirm" | "decline">("confirm");
   const [actionLoading, setActionLoading] = useState(false);
+
+  // Payout Settings State
+  const [accountHolderName, setAccountHolderName] = useState("");
+  const [bankName, setBankName] = useState("");
+  const [accountNumber, setAccountNumber] = useState("");
+  const [ifscCode, setIfscCode] = useState("");
+  const [upiId, setUpiId] = useState("");
+  const [preferredMethod, setPreferredMethod] = useState<"bank" | "upi">("bank");
+  const [settingsLoading, setSettingsLoading] = useState(false);
+  const [settingsSaving, setSettingsSaving] = useState(false);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -129,7 +162,65 @@ export default function HostDashboard() {
       setReviews([]);
     }
 
+    try {
+      const res = await fetch(`/api/payouts?user_id=${user?.id}`);
+      const data = await res.json();
+      if (data.payouts) {
+        setPayouts(data.payouts);
+      }
+    } catch (err: any) {
+      console.error("Error loading payouts for host:", err);
+    }
+
+    // Fetch host payout settings
+    try {
+      setSettingsLoading(true);
+      const res = await fetch("/api/host/payout-settings");
+      const data = await res.json();
+      if (data.method) {
+        setAccountHolderName(data.method.account_holder_name || "");
+        setBankName(data.method.bank_name || "");
+        setAccountNumber(data.method.account_number || "");
+        setIfscCode(data.method.ifsc_code || "");
+        setUpiId(data.method.upi_id || "");
+        setPreferredMethod(data.method.preferred_method || "bank");
+      }
+    } catch (err) {
+      console.error("Error fetching payout settings:", err);
+    } finally {
+      setSettingsLoading(false);
+    }
+
     setLoading(false);
+  }
+
+  async function handleSaveSettings(e: React.FormEvent) {
+    e.preventDefault();
+    setSettingsSaving(true);
+    try {
+      const res = await fetch("/api/host/payout-settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          accountHolderName,
+          bankName,
+          accountNumber,
+          ifscCode,
+          upiId,
+          preferredMethod
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        showToast("✅ Payout settings saved successfully!");
+      } else {
+        showToast(data.error || "Failed to save payout settings");
+      }
+    } catch (err) {
+      showToast("Error saving payout settings");
+    } finally {
+      setSettingsSaving(false);
+    }
   }
 
   async function deleteListing(id: number) {
@@ -181,8 +272,17 @@ export default function HostDashboard() {
   const getPropertyName = (id: number) => listingById.get(id)?.title || propertyNames[id] || `Property #${id}`;
   const getPropertyImage = (id: number) => listingById.get(id)?.image || propertyImages[id] || propertyImages[0];
 
-  // Computed stats
-  const totalEarnings = bookings.filter(b => b.status === "confirmed" || b.status === "completed").reduce((s, b) => s + b.total_price, 0);
+  // Computed stats from real payouts
+  const totalEarnings = payouts.filter(p => p.status === "paid").reduce((s, p) => s + p.host_payout_amount, 0);
+  const pendingPayoutsAmt = payouts.filter(p => p.status === "pending_settlement" || p.status === "ready_for_release").reduce((s, p) => s + p.host_payout_amount, 0);
+  const paidPayoutsAmt = payouts.filter(p => p.status === "paid").reduce((s, p) => s + p.host_payout_amount, 0);
+  const upcomingReleasesAmt = payouts.filter(p => p.status === "pending_settlement" && new Date(p.release_date) > new Date()).reduce((s, p) => s + p.host_payout_amount, 0);
+
+  const availableForRelease = payouts.filter(p => p.status === "ready_for_release").reduce((s, p) => s + p.host_payout_amount, 0);
+  const pendingSettlement = payouts.filter(p => p.status === "pending_settlement").reduce((s, p) => s + p.host_payout_amount, 0);
+  const paidEarnings = payouts.filter(p => p.status === "paid").reduce((s, p) => s + p.host_payout_amount, 0);
+  const totalLifetimeEarnings = payouts.filter(p => p.status !== "cancelled").reduce((s, p) => s + p.host_payout_amount, 0);
+
   const totalBookings = bookings.length;
   const pendingBookings = bookings.filter(b => b.status === "pending");
   const confirmedBookings = bookings.filter(b => b.status === "confirmed" || b.status === "completed");
@@ -193,7 +293,7 @@ export default function HostDashboard() {
   const propertyStats = listings.map(property => {
     const id = property.id;
     const propBookings = bookings.filter(b => b.property_id === id && (b.status === "confirmed" || b.status === "completed"));
-    const propEarnings = propBookings.reduce((s, b) => s + b.total_price, 0);
+    const propEarnings = payouts.filter(p => p.property_id === id && p.status === "paid").reduce((s, p) => s + p.host_payout_amount, 0);
     const propReviews = reviews.filter(r => r.property_id === id);
     const propRating = propReviews.length > 0 ? (propReviews.reduce((s, r) => s + r.rating, 0) / propReviews.length).toFixed(1) : "—";
     return { id, bookings: propBookings.length, earnings: propEarnings, rating: propRating, reviews: propReviews.length };
@@ -202,7 +302,9 @@ export default function HostDashboard() {
   const recentMonths = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
   const monthlyEarnings = recentMonths.map((month, i) => ({
     month,
-    amount: Math.round(totalEarnings * (0.1 + i * 0.15) + Math.random() * 1000),
+    amount: payouts
+      .filter(p => p.status === "paid" && new Date(p.paid_at || "").getMonth() === i)
+      .reduce((s, p) => s + p.host_payout_amount, 0),
   }));
   const maxEarning = Math.max(...monthlyEarnings.map(e => e.amount), 1);
 
@@ -259,6 +361,12 @@ export default function HostDashboard() {
         .status-confirmed { background: rgba(100,200,100,0.08); color: #7dcf7d; border: 1px solid rgba(100,200,100,0.15); }
         .status-cancelled { background: rgba(200,80,80,0.08); color: #e07070; border: 1px solid rgba(200,80,80,0.15); }
         .status-completed { background: rgba(100,150,255,0.08); color: #7aacff; border: 1px solid rgba(100,150,255,0.15); }
+        .status-payout-pending_settlement { background: rgba(234,179,8,0.1); color: #eab308; border: 1px solid rgba(234,179,8,0.2); }
+        .status-payout-ready_for_release { background: rgba(59,130,246,0.1); color: #60a5fa; border: 1px solid rgba(59,130,246,0.2); }
+        .status-payout-paid { background: rgba(34,197,94,0.1); color: #4ade80; border: 1px solid rgba(34,197,94,0.2); }
+        .status-payout-cancelled { background: rgba(239,68,68,0.1); color: #f87171; border: 1px solid rgba(239,68,68,0.2); }
+        .status-payout-verified { background: rgba(16,185,129,0.1); color: #10b981; border: 1px solid rgba(16,185,129,0.2); }
+        .status-payout-missing { background: rgba(249,115,22,0.1); color: #f97316; border: 1px solid rgba(249,115,22,0.2); }
         .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); z-index: 500; display: flex; align-items: center; justify-content: center; padding: 24px; }
         .modal-box { background: #0f0f0f; border: 1px solid rgba(201,169,110,0.25); border-radius: 24px; padding: 40px; max-width: 440px; width: 100%; }
         .chart-wrap { background: #0d0d0d; border: 1px solid rgba(201,169,110,0.1); border-radius: 18px; padding: 28px; margin-bottom: 24px; }
@@ -367,6 +475,7 @@ export default function HostDashboard() {
               { id: "calendar", icon: "📅", label: "Calendar", isLink: true, href: "/host/calendar" },
               { id: "requests", icon: "📨", label: "Booking Requests", badge: pendingBookings.length },
               { id: "earnings", icon: "💰", label: "Earnings" },
+              { id: "payout-settings", icon: "⚙️", label: "Payout Settings" },
               { id: "reviews", icon: "⭐", label: "Guest Reviews" },
             ].map(item => item.isLink ? (
               <Link key={item.id} href={item.href} style={{ textDecoration: 'none' }}>
@@ -620,30 +729,58 @@ export default function HostDashboard() {
               <span className="section-label" style={{ display: "block", marginBottom: 8 }}>Financials</span>
               <h1 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 40, fontWeight: 300, marginBottom: 32 }}>Your <em style={{ color: "#c9a96e" }}>earnings</em></h1>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 16, marginBottom: 32 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16, marginBottom: 32 }}>
                 {[
-                  { label: "Confirmed earnings", value: formatINR(totalEarnings) },
-                  { label: "Pending payments", value: formatINR(pendingBookings.reduce((s, b) => s + b.total_price, 0)) },
-                  { label: "Total bookings", value: totalBookings },
+                  { label: "Available for Release", value: formatINR(availableForRelease) },
+                  { label: "Pending Settlement", value: formatINR(pendingSettlement) },
+                  { label: "Paid Earnings", value: formatINR(paidEarnings) },
+                  { label: "Total Lifetime Earnings", value: formatINR(totalLifetimeEarnings) },
                 ].map(e => (
                   <div key={e.label} className="stat-card">
                     <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.3)", marginBottom: 8 }}>{e.label}</div>
-                    <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 32, fontWeight: 500 }} className="gold">{e.value}</div>
+                    <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, fontWeight: 500 }} className="gold">{e.value}</div>
                   </div>
                 ))}
               </div>
 
-              <div className="chart-wrap">
-                <span className="section-label" style={{ display: "block", marginBottom: 4 }}>Monthly Breakdown</span>
-                <h3 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 24, fontWeight: 400, marginBottom: 20 }}>6-month earnings</h3>
-                <div className="chart-bars">
-                  {monthlyEarnings.map(e => (
-                    <div key={e.month} className="chart-bar-wrap">
-                      <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 10, color: "#c9a96e" }}>{formatINR(e.amount)}</div>
-                      <div className="chart-bar" style={{ height: `${(e.amount / maxEarning) * 100}%` }} />
-                      <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.3)" }}>{e.month}</div>
+              {/* Payout History Table */}
+              <div style={{ marginBottom: 32 }}>
+                <h3 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 24, fontWeight: 400, marginBottom: 16 }}>Payout History</h3>
+                <div className="table-wrap" style={{ background: "#0d0d0d", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 14, overflow: "hidden" }}>
+                  <div className="table-header" style={{ display: "grid", gridTemplateColumns: "1fr 1.5fr 1fr 1.2fr 1.1fr 1.2fr 1.3fr 1.2fr", padding: "14px 20px", background: "rgba(255,255,255,0.02)", borderBottom: "1px solid rgba(255,255,255,0.05)", fontFamily: "'DM Sans', sans-serif", fontSize: 10, letterSpacing: 1.5, textTransform: "uppercase", color: "rgba(255,255,255,0.35)" }}>
+                    <span>Booking</span>
+                    <span>Property</span>
+                    <span>Amount</span>
+                    <span>Vilora Commission</span>
+                    <span>Host Earnings</span>
+                    <span>Release Date</span>
+                    <span>Status</span>
+                    <span>Paid Date</span>
+                  </div>
+                  {payouts.length === 0 ? (
+                    <div style={{ padding: 40, textAlign: "center", fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.3)" }}>
+                      No payouts recorded yet.
                     </div>
-                  ))}
+                  ) : (
+                    payouts.map(p => (
+                      <div key={p.id} className="table-row" style={{ display: "grid", gridTemplateColumns: "1fr 1.5fr 1fr 1.2fr 1.1fr 1.2fr 1.3fr 1.2fr", padding: "16px 20px", borderBottom: "1px solid rgba(255,255,255,0.04)", alignItems: "center" }}>
+                        <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12 }}>#{p.booking_id}</span>
+                        <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 14 }}>{getPropertyName(p.property_id).split(" ").slice(0, 2).join(" ")}</span>
+                        <span className="gold" style={{ fontSize: 13 }}>{formatINR(p.total_booking_amount)}</span>
+                        <span style={{ color: "rgba(255,255,255,0.4)", fontSize: 13 }}>{formatINR(p.vilora_commission)}</span>
+                        <span className="gold" style={{ fontSize: 13 }}>{formatINR(p.host_payout_amount)}</span>
+                        <span style={{ fontSize: 11, color: "rgba(255,255,255,0.4)" }}>{formatDate(p.release_date)}</span>
+                        <span style={{ display: "inline-flex" }}>
+                          <span className={`status-badge status-payout-${p.status}`} style={{ fontSize: 10, padding: "2px 8px" }}>
+                            {p.status === "pending_settlement" ? "🟡 Pending Settlement" :
+                             p.status === "ready_for_release" ? "🔵 Ready for Release" :
+                             p.status === "paid" ? "🟢 Paid" : "🔴 Cancelled"}
+                          </span>
+                        </span>
+                        <span style={{ fontSize: 11, color: "rgba(255,255,255,0.4)" }}>{p.paid_at ? formatDate(p.paid_at) : "—"}</span>
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
 
@@ -661,11 +798,81 @@ export default function HostDashboard() {
                   <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, fontWeight: 500 }} className="gold">{formatINR(s.earnings)}</div>
                 </div>
               ))}
+            </div>
+          )}
 
-              <button className="action-btn btn-gold" style={{ marginTop: 16, padding: "14px 32px", fontSize: 14 }}
-                onClick={() => showToast("💳 Payout requested! Processing in 2-3 business days")}>
-                Request Payout →
-              </button>
+          {/* PAYOUT SETTINGS TAB */}
+          {activeTab === "payout-settings" && (
+            <div>
+              <span className="section-label" style={{ display: "block", marginBottom: 8 }}>Preferences</span>
+              <h1 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 40, fontWeight: 300, marginBottom: 32 }}>Payout <em style={{ color: "#c9a96e" }}>settings</em></h1>
+
+              {settingsLoading ? (
+                <div style={{ padding: 40, textAlign: "center", color: "rgba(255,255,255,0.4)" }}>Loading your preferences...</div>
+              ) : (
+                <form onSubmit={handleSaveSettings} style={{ background: "#0d0d0d", border: "1px solid rgba(201,169,110,0.1)", borderRadius: 20, padding: 32, maxWidth: 600 }}>
+                  <div style={{ marginBottom: 24 }}>
+                    <label style={{ display: "block", fontFamily: "'DM Sans', sans-serif", fontSize: 11, letterSpacing: 1.5, textTransform: "uppercase", color: "rgba(255,255,255,0.4)", marginBottom: 8 }}>Preferred Payout Method</label>
+                    <div style={{ display: "flex", gap: 16 }}>
+                      <button type="button" onClick={() => setPreferredMethod("bank")} className={`action-btn ${preferredMethod === "bank" ? "btn-gold" : "btn-outline"}`} style={{ flex: 1, padding: "12px 18px" }}>
+                        🏦 Bank Transfer
+                      </button>
+                      <button type="button" onClick={() => setPreferredMethod("upi")} className={`action-btn ${preferredMethod === "upi" ? "btn-gold" : "btn-outline"}`} style={{ flex: 1, padding: "12px 18px" }}>
+                        📱 UPI ID
+                      </button>
+                    </div>
+                  </div>
+
+                  <div style={{ height: "1px", background: "rgba(255,255,255,0.06)", margin: "24px 0" }} />
+
+                  {/* BANK TRANSFER FIELDS */}
+                  <div style={{ display: preferredMethod === "bank" ? "block" : "none" }}>
+                    <h3 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 22, fontWeight: 400, marginBottom: 16 }} className="gold">Bank Account Details</h3>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 16 }}>
+                      <div>
+                        <label style={{ display: "block", fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.5)", marginBottom: 6 }}>Account Holder Name</label>
+                        <input type="text" value={accountHolderName} onChange={e => setAccountHolderName(e.target.value)} required={preferredMethod === "bank"} placeholder="John Doe"
+                          style={{ width: "100%", background: "#161616", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 10, padding: 12, color: "#fff", fontFamily: "'DM Sans', sans-serif", fontSize: 13 }} />
+                      </div>
+                      <div>
+                        <label style={{ display: "block", fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.5)", marginBottom: 6 }}>Bank Name</label>
+                        <input type="text" value={bankName} onChange={e => setBankName(e.target.value)} required={preferredMethod === "bank"} placeholder="HDFC Bank"
+                          style={{ width: "100%", background: "#161616", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 10, padding: 12, color: "#fff", fontFamily: "'DM Sans', sans-serif", fontSize: 13 }} />
+                      </div>
+                    </div>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 16 }}>
+                      <div>
+                        <label style={{ display: "block", fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.5)", marginBottom: 6 }}>Account Number</label>
+                        <input type="text" value={accountNumber} onChange={e => setAccountNumber(e.target.value)} required={preferredMethod === "bank"} placeholder="1234567890"
+                          style={{ width: "100%", background: "#161616", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 10, padding: 12, color: "#fff", fontFamily: "'DM Sans', sans-serif", fontSize: 13 }} />
+                      </div>
+                      <div>
+                        <label style={{ display: "block", fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.5)", marginBottom: 6 }}>IFSC Code</label>
+                        <input type="text" value={ifscCode} onChange={e => setIfscCode(e.target.value)} required={preferredMethod === "bank"} placeholder="HDFC0001234"
+                          style={{ width: "100%", background: "#161616", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 10, padding: 12, color: "#fff", fontFamily: "'DM Sans', sans-serif", fontSize: 13 }} />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* UPI FIELDS */}
+                  <div style={{ display: preferredMethod === "upi" ? "block" : "none" }}>
+                    <h3 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 22, fontWeight: 400, marginBottom: 16 }} className="gold">UPI Details</h3>
+                    <div style={{ marginBottom: 16 }}>
+                      <label style={{ display: "block", fontFamily: "'DM Sans', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.5)", marginBottom: 6 }}>UPI ID</label>
+                      <input type="text" value={upiId} onChange={e => setUpiId(e.target.value)} required={preferredMethod === "upi"} placeholder="username@upi"
+                        style={{ width: "100%", background: "#161616", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 10, padding: 12, color: "#fff", fontFamily: "'DM Sans', sans-serif", fontSize: 13 }} />
+                    </div>
+                  </div>
+
+                  <div style={{ marginTop: 32 }}>
+                    <button type="submit" disabled={settingsSaving} className="action-btn btn-gold" style={{ padding: "12px 28px", width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+                      {settingsSaving
+                        ? <div style={{ width: 14, height: 14, border: "2px solid currentColor", borderTopColor: "transparent", borderRadius: "50%", animation: "spin 0.8s linear infinite" }} />
+                        : "✓ Save Payout Settings"}
+                    </button>
+                  </div>
+                </form>
+              )}
             </div>
           )}
 
