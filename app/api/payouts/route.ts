@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { getSupabaseAdmin } from "@/lib/supabase";
 import { logger } from "@/lib/logger";
 import { clerkClient } from "@clerk/nextjs/server";
 import { Resend } from "resend";
 
 // Security Helper: Check if user is Admin
 async function checkAdmin(userId: string) {
+  const supabase = getSupabaseAdmin();
   const { data } = await supabase
     .from("admins")
     .select("*")
@@ -24,6 +25,7 @@ export async function GET(req: Request) {
 
     const isAdmin = await checkAdmin(userId);
 
+    const supabase = getSupabaseAdmin();
     let query = supabase.from("payouts").select("*");
 
     if (!isAdmin) {
@@ -85,6 +87,7 @@ export async function POST(req: Request) {
     }
 
     // Fetch the target payout
+    const supabase = getSupabaseAdmin();
     const { data: payout, error: fetchError } = await supabase
       .from("payouts")
       .select("*")

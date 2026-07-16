@@ -1,19 +1,8 @@
 import { auth } from "@clerk/nextjs/server";
-import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
+import { getSupabaseAdmin } from "@/lib/supabase";
 
-// Initialize Supabase client
-function getSupabaseClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  
-  if (!url || !key) {
-    throw new Error("Supabase URL or Key is not configured in environment variables");
-  }
-  
-  return createClient(url, key);
-}
 
 // Verify environment variables on load
 function verifyEnv() {
@@ -46,7 +35,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Supabase client creation
-    const supabaseClient = getSupabaseClient();
+    const supabaseClient = getSupabaseAdmin();
     logger.info("ℹ️ Supabase client created");
 
     // Query executed
@@ -102,7 +91,7 @@ export async function POST(req: NextRequest) {
     } = body;
 
     // Supabase client creation
-    const supabaseClient = getSupabaseClient();
+    const supabaseClient = getSupabaseAdmin();
     logger.info("ℹ️ Supabase client created");
 
     // Fetch if a record already exists
