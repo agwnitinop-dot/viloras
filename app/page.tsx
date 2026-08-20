@@ -734,7 +734,8 @@ export default function Home() {
         </div>
       </section>
 
-      {/* PROPERTIES */}
+      {/* PROPERTIES — render only while loading or when Supabase returns real listings. */}
+      {(loading || properties.length > 0) && (
       <section id="properties" style={{ paddingBottom: 100 }}>
         <div className="section-wrap">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 44 }}>
@@ -791,6 +792,7 @@ export default function Home() {
           )}
         </div>
       </section>
+      )}
 
       {/* DESTINATIONS */}
       <section id="destinations" style={{ paddingBottom: 100 }}>
