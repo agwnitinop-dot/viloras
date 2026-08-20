@@ -735,7 +735,6 @@ export default function Home() {
       </section>
 
       {/* PROPERTIES — render only while loading or when Supabase returns real listings. */}
-      {(loading || properties.length > 0) && (
       <section id="properties" style={{ paddingBottom: 100 }}>
         <div className="section-wrap">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 44 }}>
@@ -748,7 +747,7 @@ export default function Home() {
             <button className="btn-outline" style={{ fontSize: 11 }} onClick={() => scrollTo("properties")}>View All →</button>
           </div>
           {loading && <div className="grid-4">{[1,2,3,4,5,6,7,8].map(i => <div key={i} className="skeleton" />)}</div>}
-          {!loading && (
+          {!loading && properties.length > 0 && (
             <div className="grid-4">
               {filtered.map((p, i) => (
                 <div key={p.id} style={{ animationDelay: `${i * 70}ms` }} className="fade-up">
@@ -784,7 +783,16 @@ export default function Home() {
               ))}
             </div>
           )}
-          {!loading && filtered.length === 0 && (
+          {!loading && properties.length === 0 && (
+            <div style={{ textAlign: "center", padding: "100px 20px", border: "1px solid rgba(201,169,110,0.12)", borderRadius: 24, background: "rgba(201,169,110,0.03)" }}>
+              <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 36, marginBottom: 10 }}>No properties available yet.</p>
+              <p style={{ fontFamily: "'DM Sans', sans-serif", color: "rgba(255,255,255,0.38)", fontSize: 14, marginBottom: 28 }}>Be the first host to list your property.</p>
+              <Link href="/host/create-listing">
+                <button className="btn-gold" style={{ fontSize: 12 }}>Start Hosting</button>
+              </Link>
+            </div>
+          )}
+          {!loading && properties.length > 0 && filtered.length === 0 && (
             <div style={{ textAlign: "center", padding: "100px 20px" }}>
               <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 36, marginBottom: 10 }}>No results found</p>
               <p style={{ fontFamily: "'DM Sans', sans-serif", color: "rgba(255,255,255,0.3)", fontSize: 14 }}>Try a different destination</p>
@@ -792,7 +800,6 @@ export default function Home() {
           )}
         </div>
       </section>
-      )}
 
       {/* DESTINATIONS */}
       <section id="destinations" style={{ paddingBottom: 100 }}>

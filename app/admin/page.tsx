@@ -53,27 +53,11 @@ interface Payout {
   host_payout_method?: any;
 }
 
-const propertyNames: { [key: number]: string } = {
-  0: "Luxury Beachfront Villa", 1: "Modern Penthouse Suite",
-  2: "Malibu Beach House", 3: "Mountain Retreat Cabin",
-  4: "Tuscany Countryside Villa", 5: "Tokyo City Loft",
-  6: "Santorini Cave Suite", 7: "Bali Jungle Treehouse",
-};
+const propertyNames: { [key: number]: string } = {};
 
-const propertyImages: { [key: number]: string } = {
-  0: "https://images.unsplash.com/photo-1507089947367-19c1da9775ae?w=400&q=80",
-  1: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=400&q=80",
-  2: "https://images.unsplash.com/photo-1493809842364-78817add7ffb?w=400&q=80",
-  3: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=400&q=80",
-  4: "https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=400&q=80",
-  5: "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=400&q=80",
-  6: "https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?w=400&q=80",
-  7: "https://images.unsplash.com/photo-1537953773345-d172ccf13cf1?w=400&q=80",
-};
+const propertyImages: { [key: number]: string } = {};
 
-const propertyPrices: { [key: number]: number } = {
-  0: 320, 1: 450, 2: 580, 3: 275, 4: 390, 5: 210, 6: 620, 7: 185,
-};
+const propertyPrices: { [key: number]: number } = {};
 
 export default function AdminDashboard() {
   const { user } = useUser();

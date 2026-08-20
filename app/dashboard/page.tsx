@@ -25,26 +25,11 @@ interface Review {
   text: string;
 }
 
-const propertyImages: { [key: number]: string } = {
-  0: "https://images.unsplash.com/photo-1507089947367-19c1da9775ae?w=400&q=80",
-  1: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=400&q=80",
-  2: "https://images.unsplash.com/photo-1493809842364-78817add7ffb?w=400&q=80",
-  3: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=400&q=80",
-};
+const propertyImages: { [key: number]: string } = {};
 
-const propertyNames: { [key: number]: string } = {
-  0: "Luxury Beachfront Villa",
-  1: "Modern Penthouse Suite",
-  2: "Malibu Beach House",
-  3: "Mountain Retreat Cabin",
-};
+const propertyNames: { [key: number]: string } = {};
 
-const propertyLocations: { [key: number]: string } = {
-  0: "Miami, Florida",
-  1: "Manhattan, New York",
-  2: "Malibu, California",
-  3: "Aspen, Colorado",
-};
+const propertyLocations: { [key: number]: string } = {};
 
 export default function GuestDashboard() {
   const { user } = useUser();
